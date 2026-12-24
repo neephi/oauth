@@ -119,6 +119,125 @@ public class PaymentService {
 
 The auto-configured aspect uses the same `StepUpAuthenticationEvaluator` and request marker as the route manager. Configure `StepUpAccessDeniedHandler` on the `SecurityFilterChain`; an authenticated call that fails the evaluator is denied before the method body runs and receives the configured ACR/max-age challenge. Unauthenticated calls use the normal authentication entry point, while evaluator failures and calls without an HTTP request context fail closed without a step-up challenge. The annotated method must be invoked through its Spring bean proxy; private, final, or self-invoked methods are not intercepted. See [USAGE.md](USAGE.md#method-level-step-up) for the full details and limitations.
 
+### Consumer integration flow
+
+This diagram uses the sample application's endpoints to show how the SDK pieces fit into a consuming Spring application. The SDK supplies the risk core, Spring authorization/step-up components, Redis adapter, and optional AI adapter; the consumer still owns Keycloak/resource-server setup, trusted event ingestion, tenant and signal wiring, route policy, and monitoring.
+
+```mermaid
+flowchart TD
+  subgraph INGEST["1. Consumer-owned trusted telemetry ingestion"]
+    Collector["Trusted event collector"] --> Events["Sample: POST /api/risk/events"]
+    Events --> JWT["Consumer Spring Security validates Keycloak JWT"]
+    JWT --> Role{"Required telemetry-writer authority?"}
+    Role -- No --> Reject["403 rejected"]
+    Role -- Yes --> EventService["Consumer event service\nResolve tenant from verified claims"]
+    EventService --> Strategy["Consumer event-to-feature mapping"]
+    Strategy --> RedisStore["iam-risk-redis\nRedisVelocityStore + Lua"]
+    RedisStore --> Redis[("Redis feature store")]
+  end
+
+  subgraph ENFORCE["2. Consumer-configured protected route"]
+    Caller["Client request"] --> ResourceServer["Consumer resource server\nValidate JWT"]
+    ResourceServer --> FilterChain["Consumer SecurityFilterChain\nSelect protected route"]
+    FilterChain --> RiskManager["iam-risk-spring-boot-starter\nRiskAwareAuthorizationManager"]
+    RiskManager --> Context["Consumer RiskContextResolver"]
+    Context --> Signals["Consumer RiskSignalsProvider"]
+    Signals --> Redis
+    Signals --> Core["iam-risk-core\nDeterministic decision"]
+    Core --> NeedsStepUp{"Step-up required?"}
+    NeedsStepUp -- No --> Allow["Allow request"]
+    NeedsStepUp -- Yes --> HasMfa{"Configured MFA authority present?"}
+    HasMfa -- Yes --> Allow
+    HasMfa -- No --> Deny["Deny request"]
+    Context -. "Context or feature-provider failure" .-> Deny
+  end
+
+  subgraph ADVISORY["3. Optional, separate AI advice"]
+    AdvisoryRequest["Consumer advisory workflow"] --> Features["Trusted aggregate signals\n+ deterministic findings"]
+    Features --> AI["Optional iam-risk-ai\nRiskAdvisor"]
+    AI --> Advice["Validated advisory text"]
+    Advice -. "Never grants access or executes actions" .-> Boundary["Consumer deterministic policy remains authoritative"]
+  end
+
+  subgraph STEPUP["4. Explicit step-up options"]
+    Route["Selected route"] --> RouteManager["StepUpAuthorizationManager"]
+    Method["Call Spring bean through proxy"] --> Aspect["@RequireStepUp\nRequireStepUpAspect"]
+    RouteManager --> Evaluator
+    Aspect --> Evaluator
+    Evaluator -- Insufficient --> Challenge["Request marker + configured\nStepUpAccessDeniedHandler challenge"]
+    Challenge --> ClientAuth["Client completes stronger authentication\nwith its identity provider"]
+    ClientAuth --> Retry["Retry with fresh token"]
+    Retry --> ResourceServer
+  end
+```
+
+The endpoint names and event service above describe this repository's sample, not auto-created SDK endpoints. Redis and AI are optional and are not called by `@RequireStepUp`; the method annotation evaluates the consumer-configured authentication evidence. AI output remains advisory and cannot affect the authorization outcome.
+
+### Method-level annotation lifecycle
+
+The sequence below describes an annotated method call in a consuming Spring application. The SDK aspect runs before the method body, using the consumer-provided `StepUpAuthenticationEvaluator`; the consuming application's access-denied handler returns the configured challenge when the request has been marked for step-up.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Client
+  participant IdP as Consumer identity provider
+  participant Filter as Consumer Spring Security filter chain
+  participant Controller as Consumer controller
+  participant Proxy as Spring bean proxy
+  participant Aspect as SDK RequireStepUpAspect
+  participant Context as SecurityContextHolder / request context
+  participant Evaluator as Consumer StepUpAuthenticationEvaluator
+  participant Method as @RequireStepUp method
+  participant Handler as Consumer entry point / StepUpAccessDeniedHandler
+
+  Client->>IdP: Authenticate and obtain access token
+  IdP-->>Client: JWT with current assurance evidence
+  Client->>Filter: Request with Bearer JWT
+  Filter->>Filter: Validate JWT and establish Authentication
+  Filter->>Controller: Continue authenticated request
+  Controller->>Proxy: Invoke annotated Spring bean method
+  Proxy->>Aspect: Intercept method call
+  Aspect->>Context: Read Authentication and HTTP request
+
+  alt Missing or unauthenticated principal
+    Aspect-->>Handler: Throw authentication exception
+    Handler-->>Client: Normal authentication failure response
+  else Authenticated principal
+    Aspect->>Evaluator: isSatisfied(authentication, request)
+    alt No servlet request context or evaluator failure
+      Aspect-->>Handler: Fail closed; do not mark step-up
+      Handler-->>Client: Denied without an ACR step-up challenge
+    else Evaluator accepts required evidence
+      Aspect->>Method: proceed()
+      Method-->>Aspect: Return operation result
+      Aspect-->>Proxy: Return result
+      Proxy-->>Controller: Return operation result
+      Controller-->>Client: Success
+    else Step-up evidence is insufficient
+      Aspect->>Context: Set step-up-required request marker
+      Aspect-->>Handler: Throw AccessDeniedException
+      Handler-->>Client: 401 challenge with configured ACR and max-age
+      Client->>IdP: Complete stronger authentication as requested
+      IdP-->>Client: Issue fresh high-assurance JWT
+      Client->>Filter: Retry request with new JWT
+      Filter->>Filter: Validate JWT and establish updated Authentication
+      Filter->>Controller: Continue authenticated request
+      Controller->>Proxy: Invoke the annotated method again
+      Proxy->>Aspect: Intercept again
+      Aspect->>Evaluator: Re-check authentication evidence
+      Evaluator-->>Aspect: Satisfied
+      Aspect->>Method: proceed()
+      Method-->>Aspect: Return operation result
+      Aspect-->>Proxy: Return result
+      Proxy-->>Controller: Return operation result
+      Controller-->>Client: Operation completes successfully
+    end
+  end
+```
+
+The annotation does not itself start an identity-provider flow; the client handles the challenge and retries. The method must be reached through its Spring bean proxy, so private/final methods and self-invocation are not intercepted. Redis and AI are not consulted by this method-level check.
+
 For production, override `StepUpAuthenticationEvaluator` to validate the issuer-specific high-assurance claim and freshness (for example, `acr=gold` plus a recent `auth_time`). Mapping an MFA authority is safe only when the authentication converter derives it from verified, sufficiently fresh evidence. Configure the expected challenge values under `iam.risk.step-up-acr` and `iam.risk.step-up-max-age`. The starter does not redirect browsers, authenticate factors, or configure Keycloak/another identity provider for you.
 
 See [USAGE.md](USAGE.md#manual-step-up) for the combined filter-chain, freshness evaluator, configuration, route, and method examples.

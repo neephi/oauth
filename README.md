@@ -14,6 +14,8 @@ AI output is advisory only. Authentication and authorization decisions are made 
 - [Local risk demo](#local-risk-demo)
 - [Live local profile](#live-local-profile)
 - [End-to-end MFA step-up](#end-to-end-mfa-step-up)
+- [IAM risk and enforcement flow](#iam-risk-and-enforcement-flow)
+- [Method-level annotation lifecycle](#method-level-annotation-lifecycle)
 - [Manual route-level step-up](#manual-route-level-step-up-in-the-sample-application)
 - [Method-level step-up](#method-level-step-up-in-the-sample-application)
 - [Prometheus and Grafana](#prometheus-and-grafana-monitoring)
@@ -150,6 +152,136 @@ The recommended live workflow runs the app and its dependencies together in Comp
 ## End-to-end MFA step-up
 
 The imported Keycloak realm configures the `iam-browser-step-up` flow with `basic` mapped to LoA 1 (password) and `gold` mapped to LoA 2 (password plus TOTP). A request with a `SESSION_HIJACKING` risk signal or another high-risk assessment is denied until the access token has `acr=gold` and a recent `auth_time`. The live API returns an RFC 9470-style `401` challenge, for example `Bearer error="insufficient_user_authentication", acr_values="gold", max_age="300"`; it does not redirect an API caller itself. The client must start an OIDC Authorization Code + PKCE request with `acr_values=gold` and `max_age=300`, let Keycloak prompt for the configured TOTP, exchange the new code, and retry with the newly issued access token. Raw `amr` hints alone are not sufficient for authorization.
+
+### IAM risk and enforcement flow
+
+The following diagram shows the live sample’s connected flow. Keycloak validates identity, Redis stores telemetry-derived velocity features, Java policy controls access, and the configured AI provider is used only for the separate advisory response.
+
+```mermaid
+flowchart TD
+  subgraph INGEST["1. Trusted telemetry ingestion"]
+    Collector["Trusted event collector"] --> Events["POST /api/risk/events"]
+    Events --> EventJWT["Spring Security validates Keycloak JWT"]
+    EventJWT --> WriterRole{"Has iam-telemetry-writer role?"}
+    WriterRole -- No --> RejectEvent["403 rejected"]
+    WriterRole -- Yes --> EventService["RiskTelemetryEventService\nResolve tenant from verified claims"]
+    EventService --> EventStrategy["Telemetry strategy\nMap event type and dimensions"]
+    EventStrategy --> Lua["SDK RedisVelocityStore\nLua dedupe + sliding-window update"]
+    Lua --> Redis[("Redis velocity features")]
+  end
+
+  subgraph AUTHZ["2. Risk-gated protected API"]
+    Caller["Client request"] --> APIJWT["Spring Security validates Keycloak JWT"]
+    APIJWT --> Route{"Route selection"}
+    Route -->|"Other protected /api/**"| Manager["RiskAwareAuthorizationManager"]
+    Manager --> Scorer["RiskScoringClient\nRead Redis signals + deterministic assessment"]
+    Scorer --> Redis
+    Scorer --> ThreatGate{"Threat strategy denies?"}
+    ThreatGate -- Yes --> Deny["403 denied"]
+    ThreatGate -- No --> StepUpNeeded{"Risk requires step-up?"}
+    StepUpNeeded -- No --> Allow["Request allowed"]
+    StepUpNeeded -- Yes --> RiskFresh{"Fresh acr=gold\nand valid auth_time?"}
+    RiskFresh -- Yes --> Allow
+    RiskFresh -- No --> MarkRisk["Mark step-up required; deny"]
+    Scorer -. "Scoring/Redis error on protected route" .-> FailClosed["Fail closed: 403"]
+    Route -->|"GET /api/protected/manual-step-up/**"| RouteStepUp["SDK StepUpAuthorizationManager"]
+    RouteStepUp --> RouteFresh{"Fresh acr=gold\nand valid auth_time?"}
+    RouteFresh -- Yes --> Allow
+    RouteFresh -- No --> MarkRoute["Mark step-up required; deny"]
+    Route -->|"GET /api/protected/method-step-up/**"| MethodCall["Controller calls Spring bean\nprotected by @RequireStepUp"]
+  end
+
+  subgraph ADVISORY["3. Separate advisory endpoint"]
+    AdvisoryRequest["GET /api/risk/advisory\nAuthenticated request"] --> Signals["RedisRiskSignalsProvider"]
+    Signals --> Redis
+    Signals --> Decision["Deterministic decision + remediation plan"]
+    Decision --> AI["Configured AI advisor"]
+    AI --> AdvisoryResponse["Return findings, plan, and advisory text"]
+    AdvisoryResponse -. "AI cannot authorize or execute remediation" .-> Boundary["Enforcement remains deterministic"]
+  end
+
+  subgraph STEPUP["4. Step-up challenge and retry"]
+    MarkRisk --> Challenge["StepUpAccessDeniedHandler\n401 + WWW-Authenticate acr_values=gold, max_age"]
+    MarkRoute --> Challenge
+    MethodCall --> Aspect["SDK RequireStepUpAspect\nChecks authentication and evaluator"]
+    Aspect --> MethodFresh{"Fresh acr=gold\nand valid auth_time?"}
+    MethodFresh -- Yes --> Proceed["Proceed into annotated method"]
+    MethodFresh -- No --> MarkMethod["Set step-up request marker; deny method call"]
+    MarkMethod --> Challenge
+    Challenge --> ClientAuth["Client performs OIDC Authorization Code + PKCE\nKeycloak prompts for TOTP"]
+    ClientAuth --> Retry["Retry with fresh high-assurance token"]
+    Retry --> APIJWT
+  end
+
+  Redis --> Signals
+```
+
+The protected API authorization path does not call the AI advisor. A step-up challenge is returned only when the request is explicitly marked as requiring step-up; hard denials and unmarked authorization failures return `403`, while unauthenticated requests use the normal `401` authentication entry point. Prometheus/Grafana observe bounded telemetry, risk, denial, and challenge metrics, but do not participate in the access decision.
+
+### Method-level annotation lifecycle
+
+This sequence focuses on what happens when the live sample reaches `SensitiveOperationService.performSensitiveOperation()`, which is annotated with `@RequireStepUp`. The evaluator checks the consuming application's configured evidence policy (in this sample, fresh `acr=gold` and `auth_time`).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Client
+  participant KC as Keycloak
+  participant Filter as Spring Security filter chain
+  participant Controller as Protected-resource controller
+  participant Proxy as Spring service proxy
+  participant Aspect as RequireStepUpAspect
+  participant Context as SecurityContextHolder / request context
+  participant Evaluator as StepUpAuthenticationEvaluator
+  participant Method as Annotated method
+  participant Handler as Configured entry point / access-denied handler
+
+  Client->>KC: Authenticate and obtain access token
+  KC-->>Client: JWT (basic or gold assurance)
+  Client->>Filter: GET /api/protected/method-step-up/check + Bearer JWT
+  Filter->>Filter: Validate JWT and establish Authentication
+  Filter->>Controller: Continue authenticated request
+  Controller->>Proxy: Call SensitiveOperationService bean
+  Proxy->>Aspect: Intercept @RequireStepUp method call
+  Aspect->>Context: Read Authentication and current HTTP request
+
+  alt Missing, unauthenticated, or anonymous Authentication
+    Aspect-->>Handler: Throw authentication exception
+    Handler-->>Client: 401 through normal authentication entry point
+  else Authenticated request
+    Aspect->>Evaluator: isSatisfied(authentication, request)
+    alt No servlet request context or evaluator throws
+      Aspect-->>Handler: Fail closed without step-up marker
+      Handler-->>Client: Denied; no ACR step-up challenge
+    else Evaluator accepts fresh high-assurance evidence
+      Aspect->>Method: proceed()
+      Method-->>Aspect: Return method result
+      Aspect-->>Proxy: Return result
+      Proxy-->>Controller: Return result
+      Controller-->>Client: 200 success
+    else Step-up evidence is insufficient
+      Aspect->>Context: Set request attribute marking step-up required
+      Aspect-->>Handler: Throw AccessDeniedException
+      Handler-->>Client: 401 + WWW-Authenticate acr_values=gold, max_age
+      Client->>KC: Start OIDC Authorization Code + PKCE with acr_values=gold
+      KC-->>Client: Prompt for TOTP; issue fresh high-assurance token
+      Client->>Filter: Retry request with new JWT
+      Filter->>Filter: Validate JWT and establish updated Authentication
+      Filter->>Controller: Continue authenticated request
+      Controller->>Proxy: Call service bean again
+      Proxy->>Aspect: Intercept annotated method again
+      Aspect->>Evaluator: Verify fresh high-assurance evidence
+      Evaluator-->>Aspect: Satisfied
+      Aspect->>Method: proceed()
+      Method-->>Aspect: Return method result
+      Aspect-->>Proxy: Return result
+      Proxy-->>Controller: Return result
+      Controller-->>Client: Operation completes successfully
+    end
+  end
+```
+
+The method must be invoked through its Spring bean proxy; private/final methods and self-invocation are not intercepted. This annotation lifecycle does not query Redis or call AI: it evaluates authentication evidence only. Risk-based access checks and AI advice are separate flows shown above.
 
 ### Manual route-level step-up in the sample application
 
