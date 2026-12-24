@@ -24,9 +24,9 @@ Use the parent repository's Gradle wrapper from `D:\oauth` in PowerShell:
 .\gradlew.bat -p .\iam-risk-sdk publishToMavenLocal
 ```
 
-The latest published release is `0.2.0` under group ID `io.github.manonworldrepository`. Current source is configured for the next release under `io.github.neephi` and locally as `0.3.0-SNAPSHOT`; add `mavenLocal()` to a consumer's repositories for local testing. The SDK is licensed under Apache-2.0; see [LICENSE](LICENSE).
+The latest published release is `0.3.0` under group ID `io.github.neephi`. Current source is configured for the next release locally as `0.3.1-SNAPSHOT`; add `mavenLocal()` to a consumer's repositories for local testing. The SDK is licensed under Apache-2.0; see [LICENSE](LICENSE).
 
-Release `iam-risk-sdk-v0.2.0` is published in Central Portal under `io.github.manonworldrepository`; all four artifact POMs are publicly resolvable from Maven Central. Its existing coordinates and Java packages (`io.github.manonworldrepository.iamrisk.*`) remain valid and cannot be renamed. Current SDK source uses Java packages under `io.github.neephi.iamrisk.*` and the artifact group `io.github.neephi`; consumers can use those packages and coordinates after a new tagged release is published. Verify the namespace is authorized in Central Portal before creating a release tag. This source migration does not alter the published `0.2.0` API. That release includes the manual route- and method-level step-up APIs documented below. To publish a later release, push a new tag named `iam-risk-sdk-v<version>`. The `Publish IAM Risk SDK` workflow runs tests, publishes all four artifacts to GitHub Packages, and uploads signed bundles to Maven Central staging. Review and publish the staging deployment in Central Portal. Previously published GitHub Packages version `0.1.0` uses the old `com.adapter.ai` groupId; `0.1.1` and `0.2.0` use `io.github.manonworldrepository`.
+Release `iam-risk-sdk-v0.3.0` is published in Central Portal under `io.github.neephi`; all four artifact POMs are publicly resolvable from Maven Central, and the Java packages use `io.github.neephi.iamrisk.*`. The previous `0.2.0` release remains available under `io.github.manonworldrepository` with its original package names. Release `0.3.0` includes the manual route- and method-level step-up APIs documented below. To publish a later release, push a new tag named `iam-risk-sdk-v<version>`. The `Publish IAM Risk SDK` workflow runs tests, publishes all four artifacts to GitHub Packages, and uploads signed bundles to Maven Central staging. Review and publish the staging deployment in Central Portal. Previously published GitHub Packages version `0.1.0` uses the old `com.adapter.ai` groupId; `0.1.1` and `0.2.0` use `io.github.manonworldrepository`.
 
 Before pushing the tag, add these repository Actions secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (the Central Portal user-token pair), `MAVEN_CENTRAL_SIGNING_KEY` (ASCII-armored GPG private key), and `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD`. Never commit or share the private key or token. The workflow uploads to a staging deployment; review validation and explicitly publish that deployment in Central Portal. Maven Central indexing can take 10–30 minutes after release. These public Central artifacts are consumed by both Maven and Gradle through Maven Central; they are not Gradle plugins and are not published to the Gradle Plugin Portal.
 
@@ -107,7 +107,7 @@ GitHub Packages remains an additional destination. Its Maven downloads require a
 
 ## Plain Java usage
 
-Only the core artifact is needed for the published `0.2.0` release:
+Only the core artifact is needed for the published `0.3.0` release:
 
 ```kotlin
 repositories {
@@ -115,11 +115,11 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.manonworldrepository:iam-risk-core:0.2.0")
+    implementation("io.github.neephi:iam-risk-core:0.3.0")
 }
 ```
 
-This example uses the currently published `0.2.0` release. To consume the current source snapshot after publishing it to Maven Local, use `io.github.neephi:iam-risk-core:0.3.0-SNAPSHOT` instead.
+This example uses the currently published `0.3.0` release. To consume the current source snapshot after publishing it to Maven Local, use `io.github.neephi:iam-risk-core:0.3.1-SNAPSHOT` instead.
 
 ```java
 RiskSignals signals = new RiskSignals(
@@ -132,11 +132,11 @@ The Java agent detects credential stuffing, impossible travel/new network plus d
 
 ## Spring Boot and Spring Security
 
-Add the starter and provide both application-specific extension beans. The stable artifact example uses the published `0.2.0` release. The starter intentionally does not guess the tenant from request parameters or derive telemetry itself:
+Add the starter and provide both application-specific extension beans. The stable artifact example uses the published `0.3.0` release. The starter intentionally does not guess the tenant from request parameters or derive telemetry itself:
 
 ```kotlin
 dependencies {
-    implementation("io.github.manonworldrepository:iam-risk-spring-boot-starter:0.2.0")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.0")
 }
 ```
 
@@ -151,9 +151,9 @@ iam:
 
 Implement `RiskContextResolver` using verified authentication claims to resolve the tenant and subject, and implement `RiskSignalsProvider` using trusted event/feature data. Then apply the auto-configured `RiskAwareAuthorizationManager` to the sensitive routes in the consuming `SecurityFilterChain`. The manager denies unauthenticated requests, requests requiring step-up without the configured MFA authority, and requests when context resolution or signal retrieval fails. It does not itself redirect to an identity provider for interactive MFA.
 
-## Manual route- and method-level step-up (published in SDK 0.2.0)
+## Manual route- and method-level step-up (published in SDK 0.3.0)
 
-The route and method APIs are included in the published `0.2.0` artifact; the dependency example below uses that release. To test newer, unreleased source locally, publish the current SDK to Maven Local and replace the dependency version with `0.3.0-SNAPSHOT`:
+The route and method APIs are included in the published `0.3.0` artifact; the dependency example below uses that release. To test newer, unreleased source locally, publish the current SDK to Maven Local and replace the dependency version with `0.3.1-SNAPSHOT`:
 
 ```powershell
 .\gradlew.bat -p .\iam-risk-sdk publishToMavenLocal
@@ -166,7 +166,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.manonworldrepository:iam-risk-spring-boot-starter:0.2.0")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.0")
 }
 ```
 
@@ -194,7 +194,7 @@ The manager denies unauthenticated/anonymous requests without marking a step-up 
 For a single operation in a Spring bean, use the method-level `@RequireStepUp` annotation instead of adding a route matcher:
 
 ```java
-import io.github.manonworldrepository.iamrisk.spring.RequireStepUp;
+import io.github.neephi.iamrisk.spring.RequireStepUp;
 import org.springframework.stereotype.Service;
 
 @Service

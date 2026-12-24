@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "io.github.neephi"
-version = providers.gradleProperty("sdkVersion").orElse("0.3.0-SNAPSHOT").get()
+version = providers.gradleProperty("sdkVersion").orElse("0.3.1-SNAPSHOT").get()
 
 subprojects {
     apply(plugin = "java-library")
