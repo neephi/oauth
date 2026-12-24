@@ -206,7 +206,7 @@ sequenceDiagram
   else Authenticated principal
     Aspect->>Evaluator: isSatisfied(authentication, request)
     alt No servlet request context or evaluator failure
-      Aspect-->>Handler: Fail closed; do not mark step-up
+      Aspect-->>Handler: Fail closed without marking step-up
       Handler-->>Client: Denied without an ACR step-up challenge
     else Evaluator accepts required evidence
       Aspect->>Method: proceed()

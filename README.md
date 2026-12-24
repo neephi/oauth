@@ -252,7 +252,7 @@ sequenceDiagram
     Aspect->>Evaluator: isSatisfied(authentication, request)
     alt No servlet request context or evaluator throws
       Aspect-->>Handler: Fail closed without step-up marker
-      Handler-->>Client: Denied; no ACR step-up challenge
+      Handler-->>Client: Denied without an ACR step-up challenge
     else Evaluator accepts fresh high-assurance evidence
       Aspect->>Method: proceed()
       Method-->>Aspect: Return method result
