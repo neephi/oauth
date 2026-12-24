@@ -1,6 +1,6 @@
 # Reusable IAM Risk SDK
 
-This standalone Gradle project extracts reusable IAM risk capabilities from the parent OAuth sample. It is split into optional artifacts so plain Java consumers do not need Spring, Redis, or an AI client. The SDK is licensed under Apache-2.0; see [LICENSE](LICENSE).
+The IAM Risk SDK is a set of optional Java libraries for adding deterministic risk evaluation, Spring Security authorization and step-up, Redis velocity storage, and AI advisory text to an application. It is licensed under Apache-2.0; see [LICENSE](LICENSE).
 
 For complete, copyable consumer walkthroughs, see [USAGE.md](USAGE.md) for both plain Java and Spring Boot/Spring Security integration.
 
@@ -8,106 +8,16 @@ For complete, copyable consumer walkthroughs, see [USAGE.md](USAGE.md) for both 
 
 | Artifact | Purpose | Runtime dependencies |
 | --- | --- | --- |
-| `iam-risk-core` | Java-only risk signals, deterministic evaluation for the five included threat patterns, versioned findings, remediation planning, and extension interfaces. | Java 25 only |
+| `iam-risk-core` | Java-only risk signals, deterministic evaluation for five threat patterns, versioned findings, remediation planning, and explicitly invoked application handlers. | Java 25 only |
 | `iam-risk-spring-boot-starter` | Spring Boot auto-configuration, risk-aware authorization, and route- or method-level step-up with an ACR/max-age challenge handler. | Spring Boot, Spring Security, and Spring AOP |
 | `iam-risk-redis` | Tenant-scoped velocity keys, HMAC identifier pseudonymization, idempotency, and sliding-window Lua scripts. | Spring Data Redis |
 | `iam-risk-ai` | Optional OpenAI-compatible chat-completions client that returns validated, bounded advisory text. | Jackson and Java HTTP client |
 
 AI output is informational only. It never makes allow/deny decisions, changes the deterministic risk score, or mutates roles, policies, groups, sessions, or credentials. Applications remain responsible for event collection, tenant resolution, authentication-evidence validation, identity-provider flows, and final policy enforcement.
 
-## Build and publish
+## Maven Central dependencies
 
-Use the parent repository's Gradle wrapper from `D:\oauth` in PowerShell:
-
-```powershell
-.\gradlew.bat -p .\iam-risk-sdk test
-.\gradlew.bat -p .\iam-risk-sdk publishToMavenLocal
-```
-
-The latest published release is `0.3.0` under group ID `io.github.neephi`. Current source is configured for the next release locally as `0.3.1-SNAPSHOT`; add `mavenLocal()` to a consumer's repositories for local testing. The SDK is licensed under Apache-2.0; see [LICENSE](LICENSE).
-
-Release `iam-risk-sdk-v0.3.0` is published in Central Portal under `io.github.neephi`; all four artifact POMs are publicly resolvable from Maven Central, and the Java packages use `io.github.neephi.iamrisk.*`. The previous `0.2.0` release remains available under `io.github.manonworldrepository` with its original package names. Release `0.3.0` includes the manual route- and method-level step-up APIs documented below. To publish a later release, push a new tag named `iam-risk-sdk-v<version>`. The `Publish IAM Risk SDK` workflow runs tests, publishes all four artifacts to GitHub Packages, and uploads signed bundles to Maven Central staging. Review and publish the staging deployment in Central Portal. Previously published GitHub Packages version `0.1.0` uses the old `com.adapter.ai` groupId; `0.1.1` and `0.2.0` use `io.github.manonworldrepository`.
-
-Before pushing the tag, add these repository Actions secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (the Central Portal user-token pair), `MAVEN_CENTRAL_SIGNING_KEY` (ASCII-armored GPG private key), and `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD`. Never commit or share the private key or token. The workflow uploads to a staging deployment; review validation and explicitly publish that deployment in Central Portal. Maven Central indexing can take 10–30 minutes after release. These public Central artifacts are consumed by both Maven and Gradle through Maven Central; they are not Gradle plugins and are not published to the Gradle Plugin Portal.
-
-### Maven Central publishing setup
-
-#### Generate a Central Portal user token
-
-1. Sign in to the [Sonatype Central Portal](https://central.sonatype.com/).
-2. Open the account's **User Tokens** page and choose **Generate User Token**. See the [official token instructions](https://central.sonatype.org/publish/generate-portal-token/) if the page layout changes.
-3. Save the generated username and password in a password manager. These are publishing credentials, not your GitHub or Central login credentials; the portal may not show them again.
-4. If a token was exposed, revoke it and generate a replacement. Never reuse or paste an exposed token into chat, source files, or logs.
-
-#### Create and publish a GPG signing key
-
-Install GnuPG if needed, then create a signing-capable key in a trusted local terminal. Keep its passphrase private.
-
-```powershell
-gpg --full-generate-key
-```
-
-For a typical Maven signing key, choose an RSA signing-capable option (for example, **RSA and RSA**), 4096 bits, an expiration you can maintain, and a strong unique passphrase. List the key metadata and identify the key locally; do not share output containing personal information.
-
-```powershell
-gpg --list-secret-keys --keyid-format LONG
-gpg --fingerprint YOUR_KEY_ID
-```
-
-Publish only the matching **public** key to a public keyserver used for signature verification:
-
-```powershell
-$KeyId = 'YOUR_KEY_ID'
-gpg --keyserver hkps://keyserver.ubuntu.com --send-keys $KeyId
-```
-
-Never send the secret key to a keyserver. The GitHub secret needs the **private** key, which must only be transferred to the protected Actions secret field below.
-
-#### Transfer the armored private key safely
-
-The publisher requires the complete ASCII-armored private key, including its `BEGIN PGP PRIVATE KEY BLOCK` and `END PGP PRIVATE KEY BLOCK` lines. This PowerShell sequence puts the export on the clipboard without printing it and checks its boundaries first. Replace the placeholder locally with the selected key ID or fingerprint.
-
-```powershell
-$KeyId = 'YOUR_KEY_ID'
-$ArmoredKey = (gpg --armor --export-secret-keys $KeyId | Out-String).Trim()
-if ($LASTEXITCODE -ne 0 -or
-    -not $ArmoredKey.StartsWith('-----BEGIN PGP PRIVATE KEY BLOCK-----') -or
-    -not $ArmoredKey.EndsWith('-----END PGP PRIVATE KEY BLOCK-----')) {
-    Remove-Variable ArmoredKey -ErrorAction SilentlyContinue
-    throw 'The export is not a valid armored private key; do not save it as a secret.'
-}
-Set-Clipboard -Value $ArmoredKey
-Remove-Variable ArmoredKey
-```
-
-Paste it directly into the value field for `MAVEN_CENTRAL_SIGNING_KEY` in GitHub, then clear the clipboard:
-
-```powershell
-Set-Clipboard -Value ''
-```
-
-Use a trusted workstation. Do not save the export to a repository file, print it, put it in a terminal command, or share it in chat/issues. Consider disabling clipboard history and cloud clipboard sync while handling private material.
-
-#### Add repository Actions secrets
-
-In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**. Add each secret separately:
-
-| Secret name | Value |
-| --- | --- |
-| `MAVEN_CENTRAL_USERNAME` | Central Portal user-token username |
-| `MAVEN_CENTRAL_PASSWORD` | Password paired with that user-token username |
-| `MAVEN_CENTRAL_SIGNING_KEY` | Complete multiline ASCII-armored GPG private key |
-| `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD` | Passphrase for that GPG key |
-
-Do not Base64-encode or combine the user-token username and password. Use the exact names above; in particular, the signing passphrase secret is `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD`. GitHub does not reveal saved values, so verify names only. `GITHUB_TOKEN` is supplied automatically by Actions for the workflow's GitHub Packages publication.
-
-Before creating a release tag, confirm the four secret names exist, the matching public-key fingerprint is available from the keyserver, and `io.github.neephi` is authorized for publishing in Central Portal. The workflow runs for `iam-risk-sdk-v<version>` tags and uploads signed artifacts to Central staging; review validation and explicitly publish the deployment before treating artifacts as released.
-
-GitHub Packages remains an additional destination. Its Maven downloads require authentication, including for public packages; consumers need a classic personal access token with `read:packages`. A new GitHub package is private by default, and changing it to public is irreversible.
-
-## Plain Java usage
-
-Only the core artifact is needed for the published `0.3.0` release:
+The SDK `0.3.1` release is being prepared for Maven Central. Its artifacts become publicly available after the signed Central Portal deployment is manually published; until then, `0.3.0` remains the latest public release. The group ID is `io.github.neephi`. Maven consumers use Maven Central by default; Gradle consumers should add `mavenCentral()`:
 
 ```kotlin
 repositories {
@@ -115,13 +25,37 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.neephi:iam-risk-core:0.3.0")
+    implementation("io.github.neephi:iam-risk-core:0.3.1")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.1")
+    // Optional integrations; add only the modules you use.
+    implementation("io.github.neephi:iam-risk-redis:0.3.1")
+    implementation("io.github.neephi:iam-risk-ai:0.3.1")
 }
 ```
 
-This example uses the currently published `0.3.0` release. To consume the current source snapshot after publishing it to Maven Local, use `io.github.neephi:iam-risk-core:0.3.1-SNAPSHOT` instead.
+For Maven, add the same coordinates as dependencies in `pom.xml`; Maven Central is already a default repository. The SDK requires Java 25. The `0.3.1` API uses Java packages under `io.github.neephi.iamrisk.*` and includes route- and method-level step-up plus explicit remediation handlers. See [USAGE.md](USAGE.md) for copyable Java and Spring examples. This guide is for consuming the artifacts; it does not describe the SDK release process.
+
+## Plain Java usage
+
+Only the core artifact is needed for deterministic plain Java use:
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("io.github.neephi:iam-risk-core:0.3.1")
+}
+```
 
 ```java
+import io.github.neephi.iamrisk.core.IamRiskDecisionAgent;
+import io.github.neephi.iamrisk.core.RiskDecision;
+import io.github.neephi.iamrisk.core.RiskRemediationPlanner;
+import io.github.neephi.iamrisk.core.RiskSignals;
+import java.util.List;
+
 RiskSignals signals = new RiskSignals(
         12, 6, false, false, false, 0, false, 0, 0, 0, 0);
 RiskDecision decision = new IamRiskDecisionAgent().evaluate(signals);
@@ -130,13 +64,25 @@ List<RiskRemediationPlanner.Remediation> plan = RiskRemediationPlanner.defaults(
 
 The Java agent detects credential stuffing, impossible travel/new network plus device, OAuth exchange bursts/unusual scopes, privileged-action or sensitive-grant velocity, and repeated denied MFA pushes. The returned plan describes deterministic controls; the application must implement and enforce those controls for its own endpoints and identity provider.
 
+| Threat signal | Deterministic result | Expected application response |
+| --- | --- | --- |
+| 10 failed logins across 5 accounts from one source in 5 minutes | Credential-stuffing finding, score `0.92`. | Consider source-scoped throttling; do not lock victim accounts. |
+| Impossible travel, or new ASN plus new device | Session finding, score `0.96` or `0.78`. | Require step-up and review the session. |
+| 50 token exchanges in 5 minutes or unusual scopes | NHI finding, score `0.78`–`0.97`. | Consider workload throttling and owner alerting. |
+| 3 privileged actions in 5 minutes or any sensitive grant | Privilege finding, score `0.95`. | Hold the change for human review. |
+| 5 MFA pushes and 3 denials in 15 minutes | MFA-fatigue finding, score `0.95`. | Stop pushes and require an alternate factor. |
+
+These are recommendations in a deterministic plan, not automatic IAM changes. See [USAGE.md](USAGE.md#threat-signals-and-expected-behavior) for full cutoffs and details on what the published authorization manager enforces.
+
+In SDK `0.3.1`, `RiskRemediationExecutor` can explicitly invoke application-provided handlers for planned actions. It is not called by the authorization manager or security filter chain; see the [remediation handler example](USAGE.md#opt-in-remediation-handlers) and invoke it only from a trusted application workflow.
+
 ## Spring Boot and Spring Security
 
-Add the starter and provide both application-specific extension beans. The stable artifact example uses the published `0.3.0` release. The starter intentionally does not guess the tenant from request parameters or derive telemetry itself:
+Add the starter and provide both application-specific extension beans. The starter intentionally does not guess the tenant from request parameters or derive telemetry itself:
 
 ```kotlin
 dependencies {
-    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.0")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.1")
 }
 ```
 
@@ -151,45 +97,9 @@ iam:
 
 Implement `RiskContextResolver` using verified authentication claims to resolve the tenant and subject, and implement `RiskSignalsProvider` using trusted event/feature data. Then apply the auto-configured `RiskAwareAuthorizationManager` to the sensitive routes in the consuming `SecurityFilterChain`. The manager denies unauthenticated requests, requests requiring step-up without the configured MFA authority, and requests when context resolution or signal retrieval fails. It does not itself redirect to an identity provider for interactive MFA.
 
-## Manual route- and method-level step-up (published in SDK 0.3.0)
+## Route- and method-level step-up
 
-The route and method APIs are included in the published `0.3.0` artifact; the dependency example below uses that release. To test newer, unreleased source locally, publish the current SDK to Maven Local and replace the dependency version with `0.3.1-SNAPSHOT`:
-
-```powershell
-.\gradlew.bat -p .\iam-risk-sdk publishToMavenLocal
-```
-
-```kotlin
-repositories {
-    mavenLocal()
-    mavenCentral()
-}
-
-dependencies {
-    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.0")
-}
-```
-
-Auto-configuration supplies `StepUpAuthorizationManager`, `StepUpAccessDeniedHandler`, and a default `StepUpAuthenticationEvaluator` that looks for the configured MFA authority. Attach the manager only to routes where the application must always require stronger authentication, independently of risk scoring. Configure the exception handler so the marked denial becomes a challenge:
-
-```java
-@Bean
-SecurityFilterChain securityFilterChain(
-        HttpSecurity http,
-        StepUpAuthorizationManager stepUpAuthorizationManager,
-        StepUpAccessDeniedHandler stepUpAccessDeniedHandler) throws Exception {
-    return http
-            .authorizeHttpRequests(authorize -> authorize
-                    .requestMatchers("/api/payments/confirm/**").access(stepUpAuthorizationManager)
-                    .anyRequest().authenticated())
-            .exceptionHandling(exceptions -> exceptions
-                    .accessDeniedHandler(stepUpAccessDeniedHandler))
-            .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))
-            .build();
-}
-```
-
-The manager denies unauthenticated/anonymous requests without marking a step-up challenge. For an authenticated request, it allows access only when the evaluator returns `true`; otherwise it marks that request and denies it. The handler responds with `401` and `WWW-Authenticate: Bearer error="insufficient_user_authentication", acr_values="gold", max_age="300"`. The client must start an OIDC authorization flow requesting the challenged ACR and max age, then retry with the newly issued token.
+`StepUpAuthorizationManager` can be attached to a selected route; `StepUpAccessDeniedHandler` turns an authenticated insufficient-assurance denial into a `401` ACR/max-age challenge. Add the matcher to the same `SecurityFilterChain` that performs JWT authentication and existing scope/role checks; see the [complete Spring example](USAGE.md#spring-boot-and-spring-security-consumer).
 
 For a single operation in a Spring bean, use the method-level `@RequireStepUp` annotation instead of adding a route matcher:
 
@@ -211,7 +121,7 @@ The auto-configured aspect uses the same `StepUpAuthenticationEvaluator` and req
 
 For production, override `StepUpAuthenticationEvaluator` to validate the issuer-specific high-assurance claim and freshness (for example, `acr=gold` plus a recent `auth_time`). Mapping an MFA authority is safe only when the authentication converter derives it from verified, sufficiently fresh evidence. Configure the expected challenge values under `iam.risk.step-up-acr` and `iam.risk.step-up-max-age`. The starter does not redirect browsers, authenticate factors, or configure Keycloak/another identity provider for you.
 
-See [USAGE.md](USAGE.md#manual-step-up) for complete evaluator, configuration, route, and method examples. The main sample application has a matching manual route at `/api/protected/manual-step-up/check`; see the [parent project README](../README.md#manual-route-level-step-up-in-the-sample-application).
+See [USAGE.md](USAGE.md#manual-step-up) for the combined filter-chain, freshness evaluator, configuration, route, and method examples.
 
 ## Optional Redis velocity store
 

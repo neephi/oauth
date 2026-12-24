@@ -1,7 +1,11 @@
 package io.github.neephi.iamrisk.spring;
 
 import io.github.neephi.iamrisk.core.IamRiskDecisionAgent;
+import io.github.neephi.iamrisk.core.RiskRemediationExecutor;
+import io.github.neephi.iamrisk.core.RiskRemediationHandler;
+import io.github.neephi.iamrisk.core.RiskRemediationPlanner;
 import io.github.neephi.iamrisk.core.RiskSignalsProvider;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -23,6 +27,20 @@ public class IamRiskAutoConfiguration {
     @ConditionalOnMissingBean
     IamRiskDecisionAgent iamRiskDecisionAgent(IamRiskProperties properties) {
         return new IamRiskDecisionAgent(properties.getStepUpThreshold());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    RiskRemediationPlanner riskRemediationPlanner() {
+        return RiskRemediationPlanner.defaults();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    RiskRemediationExecutor riskRemediationExecutor(
+            RiskRemediationPlanner planner,
+            ObjectProvider<RiskRemediationHandler> handlers) {
+        return new RiskRemediationExecutor(planner, handlers.orderedStream().toList());
     }
 
     @Bean

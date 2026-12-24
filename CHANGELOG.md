@@ -14,6 +14,19 @@ Notable changes to this project are documented here.
 - Updated all four application SDK dependencies to the publicly released `0.2.0` artifacts.
 - Renamed application Java packages to `io.github.neephi`; the sample app continues to consume the prior SDK `0.2.0` package API for compatibility.
 
+## [IAM Risk SDK 0.3.1] - 2026-12-24
+
+### Added
+- Added `RiskRemediationExecutor`, `RiskRemediationContext`, and `RiskRemediationHandler` for explicitly invoking application-owned handlers for deterministic remediation plans.
+- Added Spring auto-configuration that wires registered remediation handlers into the executor.
+- Added execution outcomes for applied actions, approval requirements, unconfigured handlers, inapplicable actions, and handler failures.
+
+### Security
+- Remediation handlers run only when the consuming application explicitly invokes the executor; they do not run from authorization filters or AI output, and do not provide identity-provider administration.
+
+### Documentation
+- Updated SDK consumer guides for the `0.3.1` coordinates and the opt-in remediation API; Maven Central artifacts require manual publication from Central Portal staging before becoming publicly available.
+
 ## [IAM Risk SDK 0.3.0] - 2026-12-24
 
 ### Changed

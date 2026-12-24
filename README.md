@@ -1,110 +1,63 @@
-# AI-Assisted IAM Engineering Sample (Java)
+# AI-Assisted IAM Security Sample
 
-This repository is a Spring Boot/Java sample of security-conscious patterns for adding risk signals and automation to Identity and Access Management (IAM). It demonstrates Keycloak-issued JWT validation, risk-aware step-up decisions, Redis velocity tracking, and guarded policy-review workflows.
+This Java and Spring Boot sample explores Keycloak JWT authentication, Redis-backed IAM risk telemetry, deterministic risk-aware API controls, manual MFA step-up, AI-generated advisory text, and Prometheus/Grafana monitoring.
 
-AI is treated as an advisory signal, not as the authority that grants access. Token verification and policy decisions should remain deterministic, auditable, and enforced by trusted application code.
+AI output is advisory only. Authentication and authorization decisions are made by deterministic application code; this repository is a local learning and testing project, not a production IAM platform.
 
 ![Grafana IAM Risk & Security Overview dashboard](docs/images/iam-risk-security-overview.png)
 
 ## Contents
 
 - [Requirements](#requirements)
-- [Version inventory](#version-inventory)
-- [Version 1 vs version 2: AI and automation](#version-1-vs-version-2-ai-and-automation)
-- [Continuous integration](#continuous-integration)
-- [Build and test](#build-and-test)
+- [Test](#test)
+- [Run the application](#run-the-application)
 - [Local risk demo](#local-risk-demo)
 - [Live local profile](#live-local-profile)
 - [End-to-end MFA step-up](#end-to-end-mfa-step-up)
 - [Manual route-level step-up](#manual-route-level-step-up-in-the-sample-application)
-- [Prometheus and Grafana monitoring](#prometheus-and-grafana-monitoring)
-- [Cross-platform scenario simulator](#cross-platform-scenario-simulator)
+- [Method-level step-up](#method-level-step-up-in-the-sample-application)
+- [Prometheus and Grafana](#prometheus-and-grafana-monitoring)
+- [Simulate the five scenarios](#cross-platform-scenario-simulator)
 - [What is implemented](#what-is-implemented)
 - [Redis velocity tracking](#redis-velocity-tracking)
 - [Container deployment](#container-deployment)
 - [Configuration](#configuration)
 - [Project layout](#project-layout)
-- [Reusable Java package](#reusable-java-package)
+- [Dependency resolution](#dependency-resolution)
 - [Scope and production considerations](#scope-and-production-considerations)
-- [References](#references)
 
 ## Requirements
 
 - Java 25 (the Gradle toolchain is configured for Java 25).
-- Docker for the Keycloak and Redis Testcontainers integration tests. Without Docker, those tests are configured to be disabled; unit tests still run.
-- Docker Compose for the local container stack; Helm and Kubernetes for the chart deployment.
-- Python 3.8+ (standard library only) to run the cross-platform scenario simulator.
+- Docker Engine and Docker Compose for the live local stack and container-backed Keycloak/Redis tests.
+- Python 3.8+ (standard library only) for the scenario simulator and Keycloak step-up verification script.
 - Network access on the first container-test run to obtain the Keycloak and Redis images, unless the images are already available locally.
 
-The Gradle wrapper is included, so a separate Gradle installation is not required.
+The Gradle wrapper is included, so a separate Gradle installation is not required. Without Docker, unit tests still run, but Testcontainers-based tests are disabled.
 
-## Version inventory
+## Project components
 
-Repository-declared versions and the local tool versions installed for this setup are listed below. The local tool versions were checked on 2026-12-22; they are a workstation snapshot, not requirements that every contributor must match exactly.
+The sample is composed of a Spring Boot resource server, a local Keycloak realm, Redis-backed telemetry, a configurable OpenAI-compatible advisory provider, and Prometheus/Grafana monitoring. Docker Compose starts the local services; the complete sample application test suite is run with the included Gradle wrapper.
 
-| Component | Version |
-| --- | --- |
-| Java toolchain | 25 |
-| PowerShell `java` runtime | 25.0.5.0.2 |
-| Gradle wrapper | 9.9.4 |
-| Gradle runtime JVM | 21.0.2 |
-| Spring Boot | 4.2.1 |
-| Spring dependency management plugin | 1.1.7 |
-| Testcontainers | 2.0.5 |
-| Keycloak Testcontainers | 4.4.1 |
-| Keycloak image | 26.4.1 |
-| Redis image | 7.4.2-alpine |
-| Ollama image | 0.40.22 |
-| Prometheus image | 3.6.0 |
-| Grafana image | 12.2.0 |
-| Java container base | Eclipse Temurin 25 JDK/JRE |
-| Application / Helm chart | `2.1.3` / `2.1.3` |
-| IAM Risk SDK release | `0.2.0` |
-| GitHub Actions checkout | 7.0.1 |
-| GitHub Actions setup-java | 6.3.0 |
-| Gradle GitHub Actions | 6.5.0 |
-| Windows `kubectl` | 1.38.0 |
-| WSL `kubectl` | 1.37.4 |
-| Helm | 4.3.3 |
-| Minikube | 1.39.0 |
-| WSL Docker Engine / Compose | 29.9.3 / 5.7.0 |
-| Kubernetes API server | Target 1.37.4; not currently running |
+## Test
 
-The PowerShell clients were installed with `scoop install kubectl helm minikube`; the WSL binaries are separate installations. Docker Engine/Compose are available only inside WSL on this workstation. A local Minikube cluster also requires a working supported driver. Do not treat installed `kubectl`/Helm clients or the requested Kubernetes version as proof that a cluster is ready; check `minikube status` and `kubectl get nodes` before deploying the chart. The project’s directly pinned image and build versions are maintained in `compose.yaml`, `helm/iam-ai/values.yaml`, `Dockerfile`, and `build.gradle.kts`; the CI action releases are pinned in `.github/workflows/ci.yml`.
-
-## Version 1 vs version 2: AI and automation
-
-| Version | AI role | What is automated |
-| --- | --- | --- |
-| `v1.0.0` | Ollama supplied advisory text about deterministic risk findings. Its output did not make access decisions or execute remediation. | The project demonstrated risk detection and recommendations; risk findings did not automatically enforce the listed mitigations on protected application APIs. |
-| `v2.0.0` | A configuration-selected, OpenAI-compatible provider returns constrained, structured advisory text. The application validates it; it cannot choose or override the remediation plan. | Deterministic Java policy and threat strategies apply selected deny and step-up controls to this application's protected APIs using authenticated identity and Redis-backed telemetry. The model does not execute these controls. |
-| `v2.1.0` | Keeps the v2.0 advisory-only model boundary; AI still cannot authorize requests or mutate IAM resources. | Adds an end-to-end Keycloak TOTP step-up flow using LoA/ACR, fresh `auth_time` validation, and an RFC 9470-style challenge, with CI verification. |
-| `v2.1.1` | Keeps AI advisory-only; authorization and step-up remain deterministic. | Fixes container packaging to use a stable executable JAR filename, allowing the release-version Docker image to start in CI and Compose. |
-| `v2.1.2` | Keeps AI advisory-only; authorization and step-up remain deterministic. | Isolates cookie state between the basic- and gold-ACR authorization flows in the Keycloak step-up verifier. |
-| `v2.1.3` | Keeps AI advisory-only; authorization and step-up remain deterministic. | Runs Keycloak step-up verification inside the Compose network, improves safe failure diagnostics, and registers the challenge metric at startup for Grafana. |
-
-In short, v2 automates selected application-level security controls, **not IAM administration by AI**. No version lets a model mutate roles, policies, groups, sessions, or credentials. Automatic Keycloak login throttling, session revocation, OAuth credential rotation, MFA-push cancellation, and external alerting are still outside this sample and require dedicated integrations.
-
-## Continuous integration
-
-The `.github/workflows/ci.yml` workflow tests the parent application and IAM Risk SDK modules on pushes to `main`, pull requests, and manual dispatch. It uses Temurin Java 25 and an Ubuntu GitHub-hosted runner. CI then starts the live Compose stack, verifies Keycloak TOTP step-up from `basic` to `gold` for the risk-triggered route, the manually selected route, and the method-annotated operation, sends the five synthetic risk scenarios through Redis, verifies the protected sample API is denied by the deterministic risk gate, and checks threat findings and accepted event types through Grafana's provisioned dashboard datasource. CI uses disposable test-only credentials and requires no GitHub secrets; it tears down its Compose containers and volumes after the job.
-
-## Build and test
-
-Run the complete test suite from the repository root in PowerShell:
+Run the complete sample application test suite from the repository root in PowerShell:
 
 ```powershell
 .\gradlew.bat test
-.\gradlew.bat -p .\iam-risk-sdk test
 ```
 
-Start the Spring Boot application with:
+The Keycloak and Redis integration tests use Testcontainers. Start Docker first to run them; without Docker they are disabled and only non-container tests execute.
+
+## Run the application
+
+Start the basic application with:
 
 ```powershell
 .\gradlew.bat bootRun
 ```
 
-The application currently provides a starting point and component examples; it does not expose a complete IAM API or configure a production authorization policy by itself.
+This default profile is a basic Spring Boot startup. Use the `demo` profile for synthetic risk responses or the `live` Compose profile below for the connected local services.
 
 ## Local risk demo
 
@@ -200,7 +153,7 @@ The imported Keycloak realm configures the `iam-browser-step-up` flow with `basi
 
 ### Manual route-level step-up in the sample application
 
-The live profile also demonstrates a manually selected high-assurance route, independent of risk scoring: `GET /api/protected/manual-step-up/check`. The SDK `StepUpAuthorizationManager` applies the app's `StepUpAuthenticationEvaluator` (backed by `StepUpAuthenticationPolicy`) to that matcher; a token without fresh `acr=gold` receives the same challenge, and a fresh gold token is accepted. This lets the application require stronger authentication around selected operations even when no risk signal is present.
+The live profile also demonstrates a manually selected high-assurance route, independent of risk scoring: `GET /api/protected/manual-step-up/check`. The app's `StepUpAuthorizationManager` applies its `StepUpAuthenticationEvaluator` (backed by `StepUpAuthenticationPolicy`) to that matcher; a token without fresh `acr=gold` receives the same challenge, and a fresh gold token is accepted. This lets the application require stronger authentication around selected operations even when no risk signal is present.
 
 The sample wiring is in `src/main/java/io/github/neephi/oauth/iam/risk/configuration/LiveIamConfiguration.java`; the explicit matcher appears before the general `/api/**` risk matcher:
 
@@ -219,7 +172,7 @@ public ProtectedResourceResponse manuallyStepUpCheck() {
 }
 ```
 
-The implementation and route behavior are covered by `src/test/java/io/github/neephi/oauth/iam/risk/LiveProfileContextTest.java`. The reusable SDK equivalent uses `StepUpAuthorizationManager` and a pluggable `StepUpAuthenticationEvaluator`; its complete Spring configuration is in [`iam-risk-sdk/USAGE.md`](iam-risk-sdk/USAGE.md#manual-step-up).
+The implementation and route behavior are covered by `src/test/java/io/github/neephi/oauth/iam/risk/LiveProfileContextTest.java`.
 
 ### Method-level step-up in the sample application
 
@@ -241,9 +194,7 @@ public class SensitiveOperationService {
 }
 ```
 
-The starter's auto-configured aspect checks the app's `StepUpAuthenticationEvaluator` before the method body runs. The app overrides the starter's authority-only default with its freshness-aware `StepUpAuthenticationPolicy` (`acr=gold` and recent `auth_time`), and its access-denied handler maps the SDK's step-up marker to the same challenge and metric used by route-level checks. The method is reached only through its Spring bean proxy; the example does not bypass the deterministic policy or call an identity provider itself. See [SDK method-level usage](iam-risk-sdk/USAGE.md#method-level-step-up) for the annotation contract and proxy limitations.
-
-The local Keycloak verifier exercises the risk-triggered route, the manually selected route, and the method-annotated operation. Run `py -3 .\scripts\verify-keycloak-step-up.py` after starting the live stack; it enrolls the development user if needed, checks that a basic token receives a challenge on all three, completes TOTP step-up, and verifies that a fresh gold token is accepted by all three. The route and method APIs are included in published SDK `0.2.0`; see [Manual step-up](iam-risk-sdk/USAGE.md#manual-step-up).
+The starter's auto-configured aspect checks the app's `StepUpAuthenticationEvaluator` before the method body runs. The app overrides the starter's authority-only default with its freshness-aware `StepUpAuthenticationPolicy` (`acr=gold` and recent `auth_time`), and its access-denied handler maps the step-up marker to the same challenge and metric used by route-level checks. The method is reached only through its Spring bean proxy; the example does not bypass the deterministic policy or call an identity provider itself.
 
 To exercise the full flow against the live stack, ensure Python 3.8+ is available and that TCP port `8765` is free for the loopback OIDC callback. The first run enrolls the development `stepup-user` in TOTP; it then submits an impossible-travel event, verifies that the basic token receives challenges on all three resources, completes the `gold` authentication, and confirms that all three requests succeed:
 
@@ -287,57 +238,21 @@ These submissions are synthetic telemetry—not actual failed password attempts,
 
 ## What is implemented
 
-### Keycloak JWT test coverage
+The live profile validates JWT issuer/signature using the local Keycloak realm, records authenticated telemetry in Redis, evaluates deterministic features, and applies application-level decisions to the sample's protected API routes. The model endpoint is used only to generate separate structured advisory text. The demo profile is deliberately separate and returns fixed synthetic signals without connecting to those live services.
 
-`KeycloakResourceServerIntegrationTest` starts a Keycloak Testcontainer and imports `src/test/resources/iam-test-realm.json`. It obtains test tokens and verifies that:
+The application also includes a policy-draft review gate that validates drafts, enforces tenant boundaries, runs static linting, and requires a tenant owner for approval; it does not persist or apply policy changes.
 
-- A correctly signed token from the configured realm is accepted and contains the expected `iam-user` role.
-- The test admin account has the `iam-admin` role.
-- A tampered token signature is rejected.
-- A token with an unexpected issuer is rejected.
+| Scenario | Sample signal condition | Live sample behavior |
+| --- | --- | --- |
+| Credential stuffing | At least 10 failed logins from one source and 5 distinct accounts in 5 minutes. | Denies protected application API requests from the observed source without locking victim accounts. Login attempts against Keycloak itself are not intercepted. |
+| Session hijacking / impossible travel | Impossible-travel signal, or a new ASN and device together. | Requires a fresh high-assurance Keycloak token (`acr=gold`, recent `auth_time`) for protected API access. |
+| OAuth client runaway | At least 50 exchanges in 5 minutes or an unusual-scope signal. | Denies protected requests for the affected workload/client; it does not rotate client credentials or administer Keycloak. |
+| Privilege escalation | At least 3 privileged actions in 5 minutes or any sensitive grant. | Denies the sample's sensitive administrative paths while the signal is active; a human approval workflow is not implemented. |
+| MFA fatigue | At least 5 push attempts and 3 denials in 15 minutes. | Requires the configured stronger/alternate-factor policy for protected API use; it does not cancel pushes sent by the identity provider. |
 
-`KeycloakResourceServerIntegrationTest` exercises Spring Security's JWT decoder directly; the live Compose scenario simulator additionally checks the HTTP authorization filter with real tokens from the imported Keycloak realm.
+The deterministic rules evaluate trusted features; the live event endpoint is an authenticated telemetry-ingestion API, not an automatic Keycloak event listener. A trusted collector must forward actual events. The sample does not include a trained ML model, durable audit storage, or provider-side actions such as Keycloak session revocation, credential rotation, login throttling, or alert delivery. AI output cannot grant access, alter these controls, or mutate IAM resources.
 
-### Risk-aware authorization
-
-`RiskAwareAuthorizationManager` is wired into the live security filter for non-telemetry `/api/**` routes and uses the deterministic `RiskAssessment` to enforce threat-specific controls. The configured general step-up threshold defaults to `0.75` and can be set with `iam.risk.step-up-threshold`.
-
-- Unauthenticated requests are denied without calling the scorer.
-- Low-risk requests are allowed by this manager.
-- A high score or explicit `stepUpRequired` result requires an access token with the configured ACR and a recent `auth_time`; missing, stale, malformed, or future timestamps do not satisfy step-up.
-- Source-scoped credential-stuffing and runaway NHI findings deny protected API requests; the former blocks by source and does not lock victim accounts.
-- Session-hijacking and MFA-fatigue findings require the Keycloak `gold` LoA token, which the sample realm issues only after its TOTP step; an `amr` string by itself is not accepted.
-- Privilege-escalation findings deny sensitive admin, roles, permissions, grants, and access-request paths while the signal is active.
-- Scoring failures deny protected `/api/**` and admin requests; the low-risk fallback applies only to routes outside those protected paths.
-- Risk scores must be finite values from `0` to `1`; assessments also carry threat categories, a reason code, model version, and feature-schema version.
-
-`GET /api/protected/check` is a harmless live-profile resource for exercising the real Keycloak → Redis signals → authorization-gate flow. Requests needing stronger authentication receive `401` with a `WWW-Authenticate` challenge for the configured ACR and maximum age; hard policy denials remain `403`. `GET /api/protected/manual-step-up/check` demonstrates an explicit route-level requirement, and `GET /api/protected/method-step-up/check` demonstrates method-level `@RequireStepUp`, both regardless of risk assessment. `GET /api/risk/advisory` returns a deterministic remediation plan and an optional provider advisory; if the provider is unavailable, the plan is still returned. The AI provider does not decide whether a request is authorized, and no model output can relax a gate.
-
-### IAM risk decision agent
-
-`IamRiskDecisionAgent` provides an explainable deterministic baseline for credential stuffing, session hijacking/impossible travel, non-human OAuth client runaway behavior, privilege-escalation velocity, and MFA push fatigue. Under `live`, `RedisRiskSignalsProvider` reads tenant-scoped velocity windows recorded through the authenticated telemetry endpoint. `RiskRemediationPlanner` maps findings to fixed action types, and `RiskAwareAuthorizationManager` enforces the applicable application API gates. `OpenAiCompatibleRiskAdvisor` receives only aggregate counts and deterministic findings, requests a structured response, validates it against a fixed action allowlist, and returns advice separately from the deterministic assessment and plan.
-
-The application gates its own API requests but does not mutate accounts, tokens, or policies. Credential-stuffing findings deny the observed source from protected application APIs without locking victim accounts; privilege-risk routes are denied pending a separate human review/approval workflow; suspicious sessions and MFA-fatigue findings require a fresh `gold` ACR issued after TOTP step-up; and runaway workload API requests are denied. The configured AI provider is used only for a constrained natural-language advisory; it is not the authorizer and no trained risk model is included. Thresholds in the starter policy must be calibrated against tenant-specific telemetry before production use.
-
-### Guarded policy review
-
-`PolicyReviewGate` validates a structured policy draft, rejects cross-tenant reviews and policy diffs containing common credential patterns, and delegates syntax checks to a `PolicyLinter`. Valid drafts require approval by a tenant owner; missing reviewer identity leaves a valid draft in `AWAITING_HUMAN_APPROVAL`. The decision agent does not generate or apply policy changes.
-
-Secret detection is expressed as a Jakarta Bean Validation `@Pattern` constraint on `PolicyDraft.policyDiff`. Tests cover password/client-secret/token/private-key patterns, bearer tokens, private-key markers, tenant isolation, lint rejection, and human-owner approval. This gate does not call an LLM or persist review decisions.
-
-For future LLM-assisted policy review, keep structured output constrained to validated types, run generated policy diffs through static linting, and require explicit tenant-owner approval before changes. Redact secrets and credentials before constructing prompts. The risk-advisory endpoint has no policy-diff or RAG pipeline; any future retrieval index must enforce tenant scoping at retrieval time. Never treat model output as an instruction to mutate IAM roles, trust policies, SCIM groups, or sessions.
-
-### Test coverage overview
-
-| Area | Coverage |
-| --- | --- |
-| Risk authorization and decision agent | Unauthenticated requests, low/high risk, fresh ACR/auth-time step-up, hard-denial precedence, fail-closed scorer outages, all five threat gates, remediation mapping, combined findings, and feature validation. |
-| Policy review | Secret-pattern rejection, tenant boundary, lint results, required draft fields, and owner approval. |
-| Redis velocity | External Lua resource execution, deduplication, distinct-member counts, sliding-window pruning, tenant/metric isolation, and invalid input handling. |
-| Live profile | Redis feature mapping, Keycloak role and ACR/auth-time validation, interactive step-up challenge handling, OpenAI-compatible structured-response allowlisting and outage independence, and risk-gated sample API. |
-| Manual step-up | Explicit route and `@RequireStepUp` method challenge basic/stale authentication and allow only a fresh high-assurance token; the local Keycloak verifier exercises both. |
-| Metrics and monitoring | Low-cardinality IAM counters, step-up challenge visibility, Prometheus actuator endpoint exposure, and dashboard verification. |
-| Keycloak | Valid signature/issuer, realm roles, tampered signatures, and unexpected issuer rejection. |
+The application test suite covers unit behavior and Testcontainers-based Keycloak/Redis cases. The scenario and TOTP scripts exercise HTTP behavior against the Compose stack and are described above.
 
 ## Redis velocity tracking
 
@@ -424,12 +339,12 @@ src/test/java/io/github/neephi/oauth/
   iam/security/                  Keycloak JWT, MFA realm, ACR policy, and challenge-handler tests
 src/test/resources/
   iam-test-realm.json            Isolated Keycloak test realm and accounts
-iam-risk-sdk/                    Standalone reusable Java core, Spring Boot, Redis, and AI modules
+iam-risk-sdk/                    SDK source and its independent test suite
 ```
 
-## Reusable Java package
+## Dependency resolution
 
-The [`iam-risk-sdk`](iam-risk-sdk/README.md) subproject provides four Java libraries. Its published `0.2.0` artifacts remain available under `io.github.manonworldrepository`, and the parent app continues to consume those coordinates and package APIs for compatibility. The application source now uses `io.github.neephi.oauth.*`; SDK source packages now use `io.github.neephi.iamrisk.*` for a future release. The already-published SDK `0.2.0` API still uses `io.github.manonworldrepository.iamrisk.*` and cannot be renamed in place. The SDK build is configured to use the `io.github.neephi` artifact group for future releases; consumers can use the renamed SDK packages after a new release is published. SDK `0.2.0` includes route- and method-level manual step-up; the live app demonstrates both while retaining its stricter ACR/freshness policy. For consumer walkthroughs, see the [plain Java usage example](iam-risk-sdk/USAGE.md#plain-java-consumer), the [Spring Boot/Spring Security usage example](iam-risk-sdk/USAGE.md#spring-boot-and-spring-security-consumer), and the [manual step-up examples](iam-risk-sdk/USAGE.md#manual-step-up). The guides cover coordinates, local publication, release prerequisites, and security boundaries.
+The Gradle wrapper resolves the sample's dependencies from Maven Central; `build.gradle.kts` is the authoritative list of the currently pinned versions. No package-repository credentials are needed to build or test the sample.
 
 ## Scope and production considerations
 
@@ -438,7 +353,7 @@ This codebase demonstrates selected IAM building blocks; it is not a complete IA
 - Kafka event ingestion, stream processing, baseline storage, and non-human identity anomaly detection.
 - Automatic Keycloak login-event listeners or a Kafka telemetry ingestion pipeline; a trusted upstream collector must post events to the live telemetry API.
 - A production ML model, model monitoring, model-drift controls, or durable audit. The deterministic risk gate is wired to this sample application's protected API routes, but not to Keycloak's own password/token endpoints.
-- Automatic Keycloak session revocation, OAuth client throttling/credential rotation, Keycloak MFA-push cancellation, external source-IP rate limiting, or alert delivery; these require dedicated Keycloak, proxy, workload, or notification adapters.
+- Automatic Keycloak session revocation, OAuth credential rotation, Keycloak MFA-push cancellation, provider-side rate limiting, or alert delivery still require dedicated integrations.
 - Production Keycloak provisioning, secrets rotation, or production-ready Helm wiring for the `live` profile; the chart's realm import and development credentials are for the isolated sample only.
 - Durable audit history, access-review workflows, policy persistence, or a production policy linter/OPA/Cedar integration.
 - A prompt pipeline, retrieval system, policy-diff generation, or human approval user interface.
