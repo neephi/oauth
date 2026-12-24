@@ -2,13 +2,13 @@
 
 This guide shows how to consume the reusable SDK from a plain Java application or a Spring Boot/Spring Security application. The `0.2.0` release is published in Central Portal and is the current stable coordinate; it includes the manual route- and method-level step-up APIs. The SDK requires Java 25.
 
-For local development, run the following from the repository root to build and publish current source as `0.2.0-SNAPSHOT` artifacts to your local Maven repository:
+For local development, run the following from the repository root to build and publish current source as `0.3.0-SNAPSHOT` artifacts to your local Maven repository:
 
 ```powershell
 .\gradlew.bat -p .\iam-risk-sdk publishToMavenLocal
 ```
 
-The Central Portal deployment for `0.2.0` is published under groupId `io.github.manonworldrepository`. All four release POMs are publicly resolvable from Maven Central. GitHub Packages is also configured as a secondary destination; its Maven downloads require a GitHub token with `read:packages`.
+The Central Portal deployment for `0.2.0` is published under groupId `io.github.manonworldrepository`; the stable dependency examples below use those currently resolvable coordinates and the Java package imports `io.github.manonworldrepository.iamrisk.*`. Current SDK source packages use `io.github.neephi.iamrisk.*` and the source build uses groupId `io.github.neephi` for the upcoming `0.3.0` release; those package names and coordinates are not part of published `0.2.0`. After the new SDK release is published, use its published groupId and package namespace. Local `0.3.0-SNAPSHOT` builds use the new group ID. GitHub Packages is also configured as a secondary destination; its Maven downloads require a GitHub token with `read:packages`.
 
 ## Plain Java consumer
 

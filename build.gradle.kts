@@ -4,7 +4,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
 }
 
-group = "io.github.manonworldrepository"
+group = "io.github.neephi"
 version = "2.1.3"
 description = "oauth"
 

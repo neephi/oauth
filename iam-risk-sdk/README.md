@@ -24,11 +24,84 @@ Use the parent repository's Gradle wrapper from `D:\oauth` in PowerShell:
 .\gradlew.bat -p .\iam-risk-sdk publishToMavenLocal
 ```
 
-The latest published release is `0.2.0`. The current source version publishes locally as `0.2.0-SNAPSHOT`; add `mavenLocal()` to a consumer's repositories for local testing. The SDK is licensed under Apache-2.0; see [LICENSE](LICENSE).
+The latest published release is `0.2.0` under group ID `io.github.manonworldrepository`. Current source is configured for the next release under `io.github.neephi` and locally as `0.3.0-SNAPSHOT`; add `mavenLocal()` to a consumer's repositories for local testing. The SDK is licensed under Apache-2.0; see [LICENSE](LICENSE).
 
-Release `iam-risk-sdk-v0.2.0` is published in Central Portal under `io.github.manonworldrepository`; all four artifact POMs are publicly resolvable from Maven Central. This release includes the manual route- and method-level step-up APIs documented below. To publish a later release, push a new tag named `iam-risk-sdk-v<version>`. The `Publish IAM Risk SDK` workflow runs tests, publishes all four artifacts to GitHub Packages, and uploads signed bundles to Maven Central staging. Review and publish the staging deployment in Central Portal. Previously published GitHub Packages version `0.1.0` uses the old `com.adapter.ai` groupId; releases from `0.1.1` use `io.github.manonworldrepository`.
+Release `iam-risk-sdk-v0.2.0` is published in Central Portal under `io.github.manonworldrepository`; all four artifact POMs are publicly resolvable from Maven Central. Its existing coordinates and Java packages (`io.github.manonworldrepository.iamrisk.*`) remain valid and cannot be renamed. Current SDK source uses Java packages under `io.github.neephi.iamrisk.*` and the artifact group `io.github.neephi`; consumers can use those packages and coordinates after a new tagged release is published. Verify the namespace is authorized in Central Portal before creating a release tag. This source migration does not alter the published `0.2.0` API. That release includes the manual route- and method-level step-up APIs documented below. To publish a later release, push a new tag named `iam-risk-sdk-v<version>`. The `Publish IAM Risk SDK` workflow runs tests, publishes all four artifacts to GitHub Packages, and uploads signed bundles to Maven Central staging. Review and publish the staging deployment in Central Portal. Previously published GitHub Packages version `0.1.0` uses the old `com.adapter.ai` groupId; `0.1.1` and `0.2.0` use `io.github.manonworldrepository`.
 
 Before pushing the tag, add these repository Actions secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (the Central Portal user-token pair), `MAVEN_CENTRAL_SIGNING_KEY` (ASCII-armored GPG private key), and `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD`. Never commit or share the private key or token. The workflow uploads to a staging deployment; review validation and explicitly publish that deployment in Central Portal. Maven Central indexing can take 10–30 minutes after release. These public Central artifacts are consumed by both Maven and Gradle through Maven Central; they are not Gradle plugins and are not published to the Gradle Plugin Portal.
+
+### Maven Central publishing setup
+
+#### Generate a Central Portal user token
+
+1. Sign in to the [Sonatype Central Portal](https://central.sonatype.com/).
+2. Open the account's **User Tokens** page and choose **Generate User Token**. See the [official token instructions](https://central.sonatype.org/publish/generate-portal-token/) if the page layout changes.
+3. Save the generated username and password in a password manager. These are publishing credentials, not your GitHub or Central login credentials; the portal may not show them again.
+4. If a token was exposed, revoke it and generate a replacement. Never reuse or paste an exposed token into chat, source files, or logs.
+
+#### Create and publish a GPG signing key
+
+Install GnuPG if needed, then create a signing-capable key in a trusted local terminal. Keep its passphrase private.
+
+```powershell
+gpg --full-generate-key
+```
+
+For a typical Maven signing key, choose an RSA signing-capable option (for example, **RSA and RSA**), 4096 bits, an expiration you can maintain, and a strong unique passphrase. List the key metadata and identify the key locally; do not share output containing personal information.
+
+```powershell
+gpg --list-secret-keys --keyid-format LONG
+gpg --fingerprint YOUR_KEY_ID
+```
+
+Publish only the matching **public** key to a public keyserver used for signature verification:
+
+```powershell
+$KeyId = 'YOUR_KEY_ID'
+gpg --keyserver hkps://keyserver.ubuntu.com --send-keys $KeyId
+```
+
+Never send the secret key to a keyserver. The GitHub secret needs the **private** key, which must only be transferred to the protected Actions secret field below.
+
+#### Transfer the armored private key safely
+
+The publisher requires the complete ASCII-armored private key, including its `BEGIN PGP PRIVATE KEY BLOCK` and `END PGP PRIVATE KEY BLOCK` lines. This PowerShell sequence puts the export on the clipboard without printing it and checks its boundaries first. Replace the placeholder locally with the selected key ID or fingerprint.
+
+```powershell
+$KeyId = 'YOUR_KEY_ID'
+$ArmoredKey = (gpg --armor --export-secret-keys $KeyId | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or
+    -not $ArmoredKey.StartsWith('-----BEGIN PGP PRIVATE KEY BLOCK-----') -or
+    -not $ArmoredKey.EndsWith('-----END PGP PRIVATE KEY BLOCK-----')) {
+    Remove-Variable ArmoredKey -ErrorAction SilentlyContinue
+    throw 'The export is not a valid armored private key; do not save it as a secret.'
+}
+Set-Clipboard -Value $ArmoredKey
+Remove-Variable ArmoredKey
+```
+
+Paste it directly into the value field for `MAVEN_CENTRAL_SIGNING_KEY` in GitHub, then clear the clipboard:
+
+```powershell
+Set-Clipboard -Value ''
+```
+
+Use a trusted workstation. Do not save the export to a repository file, print it, put it in a terminal command, or share it in chat/issues. Consider disabling clipboard history and cloud clipboard sync while handling private material.
+
+#### Add repository Actions secrets
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**. Add each secret separately:
+
+| Secret name | Value |
+| --- | --- |
+| `MAVEN_CENTRAL_USERNAME` | Central Portal user-token username |
+| `MAVEN_CENTRAL_PASSWORD` | Password paired with that user-token username |
+| `MAVEN_CENTRAL_SIGNING_KEY` | Complete multiline ASCII-armored GPG private key |
+| `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD` | Passphrase for that GPG key |
+
+Do not Base64-encode or combine the user-token username and password. Use the exact names above; in particular, the signing passphrase secret is `MAVEN_CENTRAL_SIGNING_KEY_PASSWORD`. GitHub does not reveal saved values, so verify names only. `GITHUB_TOKEN` is supplied automatically by Actions for the workflow's GitHub Packages publication.
+
+Before creating a release tag, confirm the four secret names exist, the matching public-key fingerprint is available from the keyserver, and `io.github.neephi` is authorized for publishing in Central Portal. The workflow runs for `iam-risk-sdk-v<version>` tags and uploads signed artifacts to Central staging; review validation and explicitly publish the deployment before treating artifacts as released.
 
 GitHub Packages remains an additional destination. Its Maven downloads require authentication, including for public packages; consumers need a classic personal access token with `read:packages`. A new GitHub package is private by default, and changing it to public is irreversible.
 
@@ -45,6 +118,8 @@ dependencies {
     implementation("io.github.manonworldrepository:iam-risk-core:0.2.0")
 }
 ```
+
+This example uses the currently published `0.2.0` release. To consume the current source snapshot after publishing it to Maven Local, use `io.github.neephi:iam-risk-core:0.3.0-SNAPSHOT` instead.
 
 ```java
 RiskSignals signals = new RiskSignals(
@@ -78,7 +153,7 @@ Implement `RiskContextResolver` using verified authentication claims to resolve 
 
 ## Manual route- and method-level step-up (published in SDK 0.2.0)
 
-The route and method APIs are included in the published `0.2.0` artifact; the dependency example below uses that release. To test newer, unreleased source locally, publish the current SDK to Maven Local and replace the dependency version with `0.2.0-SNAPSHOT`:
+The route and method APIs are included in the published `0.2.0` artifact; the dependency example below uses that release. To test newer, unreleased source locally, publish the current SDK to Maven Local and replace the dependency version with `0.3.0-SNAPSHOT`:
 
 ```powershell
 .\gradlew.bat -p .\iam-risk-sdk publishToMavenLocal

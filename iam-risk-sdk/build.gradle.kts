@@ -3,8 +3,8 @@ plugins {
     id("com.vanniktech.maven.publish") version "0.37.0" apply false
 }
 
-group = "io.github.manonworldrepository"
-version = providers.gradleProperty("sdkVersion").orElse("0.2.0-SNAPSHOT").get()
+group = "io.github.neephi"
+version = providers.gradleProperty("sdkVersion").orElse("0.3.0-SNAPSHOT").get()
 
 subprojects {
     apply(plugin = "java-library")
@@ -35,7 +35,7 @@ subprojects {
         repositories {
             maven {
                 name = "GitHubPackages"
-                url = uri("https://maven.pkg.github.com/manonworldrepository/oauth")
+                url = uri("https://maven.pkg.github.com/neephi/oauth")
                 credentials {
                     username = providers.gradleProperty("gpr.user")
                         .orElse(providers.environmentVariable("GITHUB_ACTOR"))

@@ -12,6 +12,8 @@ Notable changes to this project are documented here.
 
 ### Changed
 - Updated all four application SDK dependencies to the publicly released `0.2.0` artifacts.
+- Configured future SDK publications to use group ID `io.github.neephi`; the already-published `0.2.0` artifacts remain under `io.github.manonworldrepository`.
+- Renamed the application and SDK Java source packages to `io.github.neephi`; published `0.2.0` SDK package APIs remain unchanged until a later release.
 
 ## [IAM Risk SDK 0.1.1] - 2026-12-24
 

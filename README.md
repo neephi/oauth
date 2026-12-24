@@ -202,14 +202,14 @@ The imported Keycloak realm configures the `iam-browser-step-up` flow with `basi
 
 The live profile also demonstrates a manually selected high-assurance route, independent of risk scoring: `GET /api/protected/manual-step-up/check`. The SDK `StepUpAuthorizationManager` applies the app's `StepUpAuthenticationEvaluator` (backed by `StepUpAuthenticationPolicy`) to that matcher; a token without fresh `acr=gold` receives the same challenge, and a fresh gold token is accepted. This lets the application require stronger authentication around selected operations even when no risk signal is present.
 
-The sample wiring is in `src/main/java/io/github/manonworldrepository/oauth/iam/risk/configuration/LiveIamConfiguration.java`; the explicit matcher appears before the general `/api/**` risk matcher:
+The sample wiring is in `src/main/java/io/github/neephi/oauth/iam/risk/configuration/LiveIamConfiguration.java`; the explicit matcher appears before the general `/api/**` risk matcher:
 
 ```java
 .requestMatchers("/api/protected/manual-step-up/**").access(stepUpAuthorizationManager)
 .requestMatchers("/api/**").access(riskAuthorizationManager)
 ```
 
-The SDK `StepUpAuthorizationManager` uses the same freshness-aware evaluator as risk-triggered step-up. If the authenticated token is insufficient, it marks the request and denies access; the application's `StepUpAccessDeniedHandler` responds with the configured ACR/max-age challenge and records the challenge metric. The harmless controller example in `src/main/java/io/github/manonworldrepository/oauth/iam/risk/controller/LiveProtectedResourceController.java` is:
+The SDK `StepUpAuthorizationManager` uses the same freshness-aware evaluator as risk-triggered step-up. If the authenticated token is insufficient, it marks the request and denies access; the application's `StepUpAccessDeniedHandler` responds with the configured ACR/max-age challenge and records the challenge metric. The harmless controller example in `src/main/java/io/github/neephi/oauth/iam/risk/controller/LiveProtectedResourceController.java` is:
 
 ```java
 @GetMapping("/manual-step-up/check")
@@ -219,7 +219,7 @@ public ProtectedResourceResponse manuallyStepUpCheck() {
 }
 ```
 
-The implementation and route behavior are covered by `src/test/java/io/github/manonworldrepository/oauth/iam/risk/LiveProfileContextTest.java`. The reusable SDK equivalent uses `StepUpAuthorizationManager` and a pluggable `StepUpAuthenticationEvaluator`; its complete Spring configuration is in [`iam-risk-sdk/USAGE.md`](iam-risk-sdk/USAGE.md#manual-step-up).
+The implementation and route behavior are covered by `src/test/java/io/github/neephi/oauth/iam/risk/LiveProfileContextTest.java`. The reusable SDK equivalent uses `StepUpAuthorizationManager` and a pluggable `StepUpAuthenticationEvaluator`; its complete Spring configuration is in [`iam-risk-sdk/USAGE.md`](iam-risk-sdk/USAGE.md#manual-step-up).
 
 ### Method-level step-up in the sample application
 
@@ -406,7 +406,7 @@ monitoring/                     Prometheus scrape config and provisioned Grafana
 docs/images/                    README dashboard screenshot
 scripts/                        Cross-platform IAM scenario and MFA step-up verifiers
 helm/iam-ai/                    Internal-service Kubernetes Helm chart
-src/main/java/io/github/manonworldrepository/oauth/
+src/main/java/io/github/neephi/oauth/
   OauthApplication.java
   iam/
     governance/                  Policy review gate and interfaces
@@ -417,7 +417,7 @@ src/main/resources/
   application.yaml
   application-live.yaml          Keycloak, Redis, configurable AI, and Prometheus actuator configuration
   keycloak/iam-live-realm.json   Local-only imported test realm
-src/test/java/io/github/manonworldrepository/oauth/
+src/test/java/io/github/neephi/oauth/
   iam/governance/                Policy-review tests
   iam/redis/                     Redis integration and input-validation tests
   iam/risk/                      Risk authorization tests
@@ -429,7 +429,7 @@ iam-risk-sdk/                    Standalone reusable Java core, Spring Boot, Red
 
 ## Reusable Java package
 
-The [`iam-risk-sdk`](iam-risk-sdk/README.md) subproject provides four Java libraries, all published as `0.2.0` under `io.github.manonworldrepository` and publicly resolvable from Maven Central. The parent app consumes the core, Spring Boot starter, Redis, and AI artifacts. SDK `0.2.0` includes route- and method-level manual step-up; the live app demonstrates both while retaining its stricter ACR/freshness policy. For consumer walkthroughs, see the [plain Java usage example](iam-risk-sdk/USAGE.md#plain-java-consumer), the [Spring Boot/Spring Security usage example](iam-risk-sdk/USAGE.md#spring-boot-and-spring-security-consumer), and the [manual step-up examples](iam-risk-sdk/USAGE.md#manual-step-up). The guide covers coordinates, local publication, release prerequisites, and security boundaries.
+The [`iam-risk-sdk`](iam-risk-sdk/README.md) subproject provides four Java libraries. Its published `0.2.0` artifacts remain available under `io.github.manonworldrepository`, and the parent app continues to consume those coordinates and package APIs for compatibility. The application source now uses `io.github.neephi.oauth.*`; SDK source packages now use `io.github.neephi.iamrisk.*` for a future release. The already-published SDK `0.2.0` API still uses `io.github.manonworldrepository.iamrisk.*` and cannot be renamed in place. The SDK build is configured to use the `io.github.neephi` artifact group for future releases; consumers can use the renamed SDK packages after a new release is published. SDK `0.2.0` includes route- and method-level manual step-up; the live app demonstrates both while retaining its stricter ACR/freshness policy. For consumer walkthroughs, see the [plain Java usage example](iam-risk-sdk/USAGE.md#plain-java-consumer), the [Spring Boot/Spring Security usage example](iam-risk-sdk/USAGE.md#spring-boot-and-spring-security-consumer), and the [manual step-up examples](iam-risk-sdk/USAGE.md#manual-step-up). The guides cover coordinates, local publication, release prerequisites, and security boundaries.
 
 ## Scope and production considerations
 

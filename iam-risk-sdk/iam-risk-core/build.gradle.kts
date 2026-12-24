@@ -10,7 +10,7 @@ mavenPublishing {
     pom {
         name.set("IAM Risk SDK - ${project.name}")
         description.set("Reusable Java IAM risk capabilities and optional integrations.")
-        url.set("https://github.com/manonworldrepository/oauth")
+        url.set("https://github.com/neephi/oauth")
         licenses {
             license {
                 name.set("Apache License, Version 2.0")
@@ -20,15 +20,15 @@ mavenPublishing {
         }
         developers {
             developer {
-                id.set("manonworldrepository")
-                name.set("manonworldrepository")
-                url.set("https://github.com/manonworldrepository")
+                id.set("neephi")
+                name.set("neephi")
+                url.set("https://github.com/neephi")
             }
         }
         scm {
-            url.set("https://github.com/manonworldrepository/oauth")
-            connection.set("scm:git:https://github.com/manonworldrepository/oauth.git")
-            developerConnection.set("scm:git:ssh://git@github.com/manonworldrepository/oauth.git")
+            url.set("https://github.com/neephi/oauth")
+            connection.set("scm:git:https://github.com/neephi/oauth.git")
+            developerConnection.set("scm:git:ssh://git@github.com/neephi/oauth.git")
         }
     }
 }
