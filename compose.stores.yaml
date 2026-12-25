@@ -1,0 +1,159 @@
+# Optional backend examples for the Spring storage-demo profile.
+# Start one external backend at a time; SQLite and Lucene are embedded in the app container.
+name: oauth-storage-demo
+
+services:
+  storage-demo-app:
+    profiles: [storage-demo]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: storage-demo
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=55.0
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      IAM_RISK_VELOCITY_STORE: ${IAM_RISK_VELOCITY_STORE:-sqlite}
+      IAM_RISK_STORE_REDIS_HOST: redis
+      IAM_RISK_STORE_REDIS_PORT: "6379"
+      IAM_RISK_STORE_REDIS_HMAC_SECRET: ${IAM_RISK_STORE_REDIS_HMAC_SECRET:-local-storage-demo-hmac-secret-change-before-use}
+      IAM_RISK_STORE_MYSQL_URL: jdbc:mysql://mysql:3306/iamrisk
+      IAM_RISK_STORE_MYSQL_USERNAME: ${IAM_RISK_MYSQL_USER:-iamrisk}
+      IAM_RISK_STORE_MYSQL_PASSWORD: ${IAM_RISK_MYSQL_PASSWORD:-iam-risk-local-only}
+      IAM_RISK_STORE_POSTGRESQL_URL: jdbc:postgresql://postgres:5432/iamrisk
+      IAM_RISK_STORE_POSTGRESQL_USERNAME: ${IAM_RISK_POSTGRES_USER:-iamrisk}
+      IAM_RISK_STORE_POSTGRESQL_PASSWORD: ${IAM_RISK_POSTGRES_PASSWORD:-iam-risk-local-only}
+      IAM_RISK_STORE_SQLITE_URL: jdbc:sqlite:/var/lib/iam-risk/sqlite/iam-risk.db
+      IAM_RISK_STORE_MONGODB_URI: mongodb://mongodb:27017/iamrisk
+      IAM_RISK_STORE_MONGODB_DATABASE: iamrisk
+      IAM_RISK_STORE_ELASTICSEARCH_ENDPOINT: http://elasticsearch:9200
+      IAM_RISK_STORE_ELASTICSEARCH_INDEX: iam-risk-velocity
+      IAM_RISK_STORE_OPENSEARCH_ENDPOINT: http://opensearch:9200
+      IAM_RISK_STORE_OPENSEARCH_INDEX: iam-risk-velocity
+      IAM_RISK_STORE_LUCENE_DIRECTORY: /var/lib/iam-risk/lucene
+    ports:
+      - "127.0.0.1:${STORAGE_DEMO_PORT:-8082}:8080"
+    volumes:
+      - storage-demo-data:/var/lib/iam-risk
+    mem_limit: 1g
+    restart: unless-stopped
+
+  redis:
+    profiles: [storage-redis]
+    image: redis:7.4.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${STORAGE_REDIS_PORT:-6380}:6379"
+    volumes:
+      - storage-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mysql:
+    profiles: [storage-mysql]
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: iamrisk
+      MYSQL_USER: ${IAM_RISK_MYSQL_USER:-iamrisk}
+      MYSQL_PASSWORD: ${IAM_RISK_MYSQL_PASSWORD:-iam-risk-local-only}
+      MYSQL_ROOT_PASSWORD: ${IAM_RISK_MYSQL_ROOT_PASSWORD:-iam-risk-root-local-only}
+    ports:
+      - "127.0.0.1:${STORAGE_MYSQL_PORT:-3307}:3306"
+    volumes:
+      - storage-mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping --host=127.0.0.1 --user=$$MYSQL_USER --password=$$MYSQL_PASSWORD --silent"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+    mem_limit: 1g
+
+  postgres:
+    profiles: [storage-postgresql]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: iamrisk
+      POSTGRES_USER: ${IAM_RISK_POSTGRES_USER:-iamrisk}
+      POSTGRES_PASSWORD: ${IAM_RISK_POSTGRES_PASSWORD:-iam-risk-local-only}
+    ports:
+      - "127.0.0.1:${STORAGE_POSTGRESQL_PORT:-5433}:5432"
+    volumes:
+      - storage-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+    mem_limit: 768m
+
+  mongodb:
+    profiles: [storage-mongodb]
+    image: mongo:7.0.14
+    ports:
+      - "127.0.0.1:${STORAGE_MONGODB_PORT:-27018}:27017"
+    volumes:
+      - storage-mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+    mem_limit: 768m
+
+  elasticsearch:
+    profiles: [storage-elasticsearch]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:${STORAGE_ELASTICSEARCH_PORT:-9201}:9200"
+    volumes:
+      - storage-elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 45s
+    mem_limit: 1g
+
+  opensearch:
+    profiles: [storage-opensearch]
+    image: opensearchproject/opensearch:2.17.1
+    environment:
+      discovery.type: single-node
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:${STORAGE_OPENSEARCH_PORT:-9202}:9200"
+    volumes:
+      - storage-opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 45s
+    mem_limit: 1g
+
+volumes:
+  storage-demo-data:
+  storage-redis-data:
+  storage-mysql-data:
+  storage-postgres-data:
+  storage-mongodb-data:
+  storage-elasticsearch-data:
+  storage-opensearch-data:

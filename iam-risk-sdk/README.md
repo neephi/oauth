@@ -2,22 +2,33 @@
 
 The IAM Risk SDK is a set of optional Java libraries for adding deterministic risk evaluation, Spring Security authorization and step-up, Redis velocity storage, and AI advisory text to an application. It is licensed under Apache-2.0; see [LICENSE](LICENSE).
 
-For complete, copyable consumer walkthroughs, see [USAGE.md](USAGE.md) for both plain Java and Spring Boot/Spring Security integration.
+For complete, copyable consumer walkthroughs, start with the [component usage index](USAGE.md), which links to a separate guide for each artifact.
 
 ## Modules
 
 | Artifact | Purpose | Runtime dependencies |
 | --- | --- | --- |
-| `iam-risk-core` | Java-only risk signals, deterministic evaluation for five threat patterns, versioned findings, remediation planning, and explicitly invoked application handlers. | Java 25 only |
-| `iam-risk-spring-boot-starter` | Spring Boot auto-configuration, risk-aware authorization, and route- or method-level step-up with an ACR/max-age challenge handler. | Spring Boot, Spring Security, and Spring AOP |
-| `iam-risk-redis` | Tenant-scoped velocity keys, HMAC identifier pseudonymization, idempotency, and sliding-window Lua scripts. | Spring Data Redis |
-| `iam-risk-ai` | Optional OpenAI-compatible chat-completions client that returns validated, bounded advisory text. | Jackson and Java HTTP client |
+| [`iam-risk-core`](USAGE-CORE.md) | Java-only risk signals, deterministic evaluation for five threat patterns, versioned findings, remediation planning, and explicitly invoked application handlers. | Java 25 only |
+| [`iam-risk-spring-boot-starter`](USAGE-SPRING.md) | Spring Boot auto-configuration, risk-aware authorization, and route- or method-level step-up with an ACR/max-age challenge handler. | Spring Boot, Spring Security, and Spring AOP |
+| [`iam-risk-spring-webflux`](USAGE-WEBFLUX.md) | Reactive route authorization, `Mono`/`Flux` method-level step-up, and selected inbound WebSocket message enforcement. | Spring WebFlux and reactive Spring Security |
+| [`iam-risk-spring-integration`](USAGE-TCP.md) | Step-up interceptor for explicitly protected Spring Integration message channels, including TCP gateway inbound channels. | Spring Integration |
+| [`iam-risk-grpc`](USAGE-GRPC.md) | gRPC server interceptor with annotated-method policy mapping, verified-authentication resolver hooks, and step-up status/trailers. | gRPC API and Spring Security core |
+| [`iam-risk-kafka`](USAGE-KAFKA.md) | Kafka `RecordInterceptor` for selected records, with consumer-provided step-up policy and verified-authentication resolver. | Spring Kafka |
+| [`iam-risk-rabbitmq`](USAGE-RABBITMQ.md) | Rabbit listener advice for selected deliveries, with consumer-provided step-up policy and verified-authentication resolver. | Spring Rabbit |
+| [`iam-risk-redis`](USAGE-REDIS.md) | Tenant-scoped velocity keys, HMAC identifier pseudonymization, idempotency, and sliding-window Lua scripts. | Spring Data Redis |
+| [`iam-risk-search`](USAGE-SEARCH.md) | Internal shared Elasticsearch-compatible REST implementation, pulled transitively by the provider-specific search adapters. | Java HTTP client and Jackson |
+| [`iam-risk-jdbc`](USAGE-JDBC.md) | Relational velocity store for MySQL, PostgreSQL, and SQLite. | JDBC API and a consumer-selected database driver |
+| [`iam-risk-mongodb`](USAGE-MONGODB.md) | MongoDB document-backed velocity features and idempotent event markers. | MongoDB synchronous driver |
+| [`iam-risk-elasticsearch`](USAGE-ELASTICSEARCH.md) | Elasticsearch implementation using the shared search REST module. | Java HTTP client and Jackson |
+| [`iam-risk-opensearch`](USAGE-OPENSEARCH.md) | OpenSearch implementation using the shared search REST module. | Java HTTP client and Jackson |
+| [`iam-risk-lucene`](USAGE-LUCENE.md) | Embedded local Lucene velocity index for single-process applications. | Apache Lucene |
+| [`iam-risk-ai`](USAGE-AI.md) | Optional OpenAI-compatible chat-completions client that returns validated, bounded advisory text. | Jackson and Java HTTP client |
 
 AI output is informational only. It never makes allow/deny decisions, changes the deterministic risk score, or mutates roles, policies, groups, sessions, or credentials. Applications remain responsible for event collection, tenant resolution, authentication-evidence validation, identity-provider flows, and final policy enforcement.
 
 ## Maven Central dependencies
 
-The SDK `0.3.1` release is being prepared for Maven Central. Its artifacts become publicly available after the signed Central Portal deployment is manually published; until then, `0.3.0` remains the latest public release. The group ID is `io.github.neephi`. Maven consumers use Maven Central by default; Gradle consumers should add `mavenCentral()`:
+The published Maven Central release is `0.3.1`. The transport adapters, the new JDBC/MongoDB/Elasticsearch/OpenSearch/Lucene stores, and their shared velocity-store API are currently in `0.3.2-SNAPSHOT` source. Use `0.3.2` coordinates only after the signed Central Portal deployment has been published. The group ID is `io.github.neephi`. Maven consumers use Maven Central by default; Gradle consumers should add `mavenCentral()`:
 
 ```kotlin
 repositories {
@@ -30,8 +41,24 @@ dependencies {
     // Optional integrations; add only the modules you use.
     implementation("io.github.neephi:iam-risk-redis:0.3.1")
     implementation("io.github.neephi:iam-risk-ai:0.3.1")
+    // Upcoming optional storage adapters after SDK 0.3.2 is published:
+    // implementation("io.github.neephi:iam-risk-jdbc:0.3.2")
+    // implementation("io.github.neephi:iam-risk-mongodb:0.3.2")
+    // implementation("io.github.neephi:iam-risk-elasticsearch:0.3.2")
+    // implementation("io.github.neephi:iam-risk-opensearch:0.3.2")
+    // implementation("io.github.neephi:iam-risk-lucene:0.3.2")
 }
 ```
+
+The upcoming transport artifacts are `iam-risk-spring-webflux`, `iam-risk-spring-integration`, `iam-risk-grpc`, `iam-risk-kafka`, and `iam-risk-rabbitmq`; the upcoming persistence artifacts are `iam-risk-jdbc`, `iam-risk-mongodb`, `iam-risk-elasticsearch`, `iam-risk-opensearch`, and `iam-risk-lucene`. All are `0.3.2-SNAPSHOT` in source and cannot yet be resolved from Maven Central. Individual dependency and setup examples are in the [usage index](USAGE.md).
+
+## Combining transports, stores, and AI advice
+
+The adapters are independent building blocks. A consuming application authenticates events and resolves tenant/subject scope, stores trusted features with one selected velocity adapter, maps them into core signals, then applies deterministic policy at the transport boundary. AI can receive a minimized copy of the signals and already-computed decision for an operator explanation, but it never becomes the allow/deny or remediation authority.
+
+The [usage index](USAGE.md#composition-examples-transport--store--ai) includes examples for Kafka + Redis + AI, Kafka + MongoDB + AI, RabbitMQ + PostgreSQL + AI, TCP + Redis + AI, and gRPC/reactive applications using Elasticsearch or OpenSearch. It also explains why SQLite and Lucene fit only local/single-process use and why a background Kafka/RabbitMQ consumer cannot redirect a human through an MFA challenge.
+
+The repository's Spring sample wires each store as a conditional bean in the isolated `storage-demo` profile. Its [backend Compose file](../compose.stores.yaml) starts only the chosen external service; SQLite and Lucene run embedded. See the [sample's storage instructions](../README.md#selectable-velocity-store-examples). Those examples exercise adapter storage semantics and do not claim that the sample's separate live Redis authorization pipeline automatically consumes Kafka, TCP, or MongoDB events.
 
 For Maven, add the same coordinates as dependencies in `pom.xml`; Maven Central is already a default repository. The SDK requires Java 25. The `0.3.1` API uses Java packages under `io.github.neephi.iamrisk.*` and includes route- and method-level step-up plus explicit remediation handlers. See [USAGE.md](USAGE.md) for copyable Java and Spring examples. This guide is for consuming the artifacts; it does not describe the SDK release process.
 
@@ -72,9 +99,9 @@ The Java agent detects credential stuffing, impossible travel/new network plus d
 | 3 privileged actions in 5 minutes or any sensitive grant | Privilege finding, score `0.95`. | Hold the change for human review. |
 | 5 MFA pushes and 3 denials in 15 minutes | MFA-fatigue finding, score `0.95`. | Stop pushes and require an alternate factor. |
 
-These are recommendations in a deterministic plan, not automatic IAM changes. See [USAGE.md](USAGE.md#threat-signals-and-expected-behavior) for full cutoffs and details on what the published authorization manager enforces.
+These are recommendations in a deterministic plan, not automatic IAM changes. See [the core usage guide](USAGE-CORE.md#evaluate-risk-signals) for the signal cutoffs and [the Spring usage guide](USAGE-SPRING.md#attach-risk-aware-authorization-to-selected-routes) for what the published authorization manager enforces.
 
-In SDK `0.3.1`, `RiskRemediationExecutor` can explicitly invoke application-provided handlers for planned actions. It is not called by the authorization manager or security filter chain; see the [remediation handler example](USAGE.md#opt-in-remediation-handlers) and invoke it only from a trusted application workflow.
+In SDK `0.3.1`, `RiskRemediationExecutor` can explicitly invoke application-provided handlers for planned actions. It is not called by the authorization manager or security filter chain; see the [remediation handler example](USAGE-CORE.md#use-the-remediation-plan) and invoke it only from a trusted application workflow.
 
 ## Spring Boot and Spring Security
 
@@ -99,7 +126,7 @@ Implement `RiskContextResolver` using verified authentication claims to resolve 
 
 ## Route- and method-level step-up
 
-`StepUpAuthorizationManager` can be attached to a selected route; `StepUpAccessDeniedHandler` turns an authenticated insufficient-assurance denial into a `401` ACR/max-age challenge. Add the matcher to the same `SecurityFilterChain` that performs JWT authentication and existing scope/role checks; see the [complete Spring example](USAGE.md#spring-boot-and-spring-security-consumer).
+`StepUpAuthorizationManager` can be attached to a selected route; `StepUpAccessDeniedHandler` turns an authenticated insufficient-assurance denial into a `401` ACR/max-age challenge. Add the matcher to the same `SecurityFilterChain` that performs JWT authentication and existing scope/role checks; see the [complete Spring example](USAGE-SPRING.md#route-level-and-manual-step-up).
 
 For a single operation in a Spring bean, use the method-level `@RequireStepUp` annotation instead of adding a route matcher:
 
@@ -117,7 +144,25 @@ public class PaymentService {
 }
 ```
 
-The auto-configured aspect uses the same `StepUpAuthenticationEvaluator` and request marker as the route manager. Configure `StepUpAccessDeniedHandler` on the `SecurityFilterChain`; an authenticated call that fails the evaluator is denied before the method body runs and receives the configured ACR/max-age challenge. Unauthenticated calls use the normal authentication entry point, while evaluator failures and calls without an HTTP request context fail closed without a step-up challenge. The annotated method must be invoked through its Spring bean proxy; private, final, or self-invoked methods are not intercepted. See [USAGE.md](USAGE.md#method-level-step-up) for the full details and limitations.
+For Servlet requests, the Servlet aspect uses `StepUpAuthenticationEvaluator` and the request marker; configure `StepUpAccessDeniedHandler` on the `SecurityFilterChain` to return the ACR/max-age challenge. For non-Servlet synchronous calls, the starter's transport-neutral `StepUpGuard` uses `StepUpEvidenceEvaluator`; transport adapters map its authentication, step-up, and denial exceptions to their own protocols. WebFlux has a dedicated reactive aspect that evaluates at subscription time. The annotated method must be invoked through its Spring bean proxy; private, final, or self-invoked methods are not intercepted. The new non-Servlet APIs are source-only until SDK `0.3.2` is published. See the [usage index](USAGE.md) and its [WebFlux](USAGE-WEBFLUX.md), [TCP](USAGE-TCP.md), [gRPC](USAGE-GRPC.md), [Kafka](USAGE-KAFKA.md), and [RabbitMQ](USAGE-RABBITMQ.md) guides for examples and limitations.
+
+### Non-Servlet, WebFlux, TCP, gRPC, Kafka, and RabbitMQ step-up
+
+The transport-neutral `StepUpGuard` accepts an already-verified Spring `Authentication` and a consumer-defined `StepUpEvidenceEvaluator`; it does not parse untrusted transport headers or authenticate callers. Use `iam-risk-spring-webflux` for reactive route/method checks, `iam-risk-spring-integration` for explicitly protected message channels, `iam-risk-grpc` for gRPC server methods, `iam-risk-kafka` for selected Kafka records, or `iam-risk-rabbitmq` for selected RabbitMQ deliveries. These integrations and `StepUpGuard` currently exist in `0.3.2-SNAPSHOT` source only.
+
+WebFlux supports selected reactive routes and `@RequireStepUp` methods returning `Mono` or `Flux`. The aspect reads authentication from Reactor's `ReactiveSecurityContextHolder` at subscription time; the route manager can be attached with `pathMatchers(...).access(reactiveStepUpAuthorizationManager)`. `ReactiveStepUpAccessDeniedHandler` produces an ACR/max-age challenge only for a marked step-up denial; ordinary authorization denials remain `403`.
+
+For TCP through Spring Integration, attach `StepUpChannelInterceptor` to the authenticated inbound channel before the protected handler. Provide a `MessageAuthenticationResolver` that returns identity created by a trusted authentication layer. In raw synchronous Java/TCP code, call `StepUpGuard.requireSatisfied(...)` directly before the sensitive operation. A channel interceptor only protects channels to which it is explicitly attached; asynchronous handlers must propagate trusted identity context or enforce through the guard at the handler boundary.
+
+For gRPC, attach `GrpcStepUpServerInterceptor` to the server and configure `GrpcStepUpMethodPolicy` to select methods, commonly by scanning `@RequireStepUp` on the service implementation. An authentication interceptor must validate the caller and populate a gRPC `Context` key before step-up evaluation. The adapter returns `UNAUTHENTICATED` for missing identity, `PERMISSION_DENIED` for a hard denial, and `PERMISSION_DENIED` with `iam-step-up-acr` / `iam-step-up-max-age` trailers when more assurance is required. The client must perform identity-provider step-up and retry; gRPC does not redirect or perform MFA itself.
+
+For reactive WebSocket handlers, wrap the application `WebSocketHandler` with `ReactiveWebSocketStepUpHandler` from `iam-risk-spring-webflux`. Its `ReactiveWebSocketStepUpPolicy` selects inbound messages and its `ReactiveWebSocketAuthenticationResolver` must return verified server-side authentication; the default resolver reads the reactive Spring Security context. The handler checks messages in order before exposing them to the application handler. Missing identity, insufficient assurance, or policy-evaluation errors close the connection with WebSocket policy-violation status (`1008`). Since the HTTP handshake has already completed, the server cannot send an ACR HTTP challenge mid-connection; the client must obtain stronger authentication through the application's normal flow and reconnect. Do not use client-provided message payloads or WebSocket headers as assurance evidence.
+
+For Kafka, install `KafkaStepUpRecordInterceptor` on the listener container factory used by protected listeners. Its `KafkaStepUpPolicy` selects records and its `KafkaAuthenticationResolver` must return authentication established by a trusted mechanism; the interceptor does not authenticate producers or trust record headers. It rejects a record before listener invocation when the principal is missing or does not meet the evaluator. Map failures to deliberate retry, pause, or dead-letter behavior in the consumer's error handler; a background consumer cannot redirect a user to MFA.
+
+For RabbitMQ, add `RabbitStepUpAdvice` to the listener container factory's advice chain. `RabbitStepUpPolicy` selects deliveries and `RabbitAuthenticationResolver` resolves verified identity from trusted application context or validates a signed identity assertion. The advice fails closed when protected deliveries have no qualifying identity and throws before listener execution. Configure the listener container's requeue, retry, and dead-letter policy to avoid infinite redelivery; complete interactive step-up before publishing a command or defer it to an application-owned workflow.
+
+Do not treat AI advice or unverified metadata as authentication evidence. Configure the evaluator to check verified assurance claims and freshness, keep tenant boundaries explicit, and never let a model control access or mutate IAM state.
 
 ### Consumer integration flow
 
@@ -205,7 +250,7 @@ sequenceDiagram
     Handler-->>Client: Normal authentication failure response
   else Authenticated principal
     Aspect->>Evaluator: isSatisfied(authentication, request)
-    alt No servlet request context or evaluator failure
+    alt Servlet evaluator failure
       Aspect-->>Handler: Fail closed without marking step-up
       Handler-->>Client: Denied without an ACR step-up challenge
     else Evaluator accepts required evidence
@@ -240,7 +285,7 @@ The annotation does not itself start an identity-provider flow; the client handl
 
 For production, override `StepUpAuthenticationEvaluator` to validate the issuer-specific high-assurance claim and freshness (for example, `acr=gold` plus a recent `auth_time`). Mapping an MFA authority is safe only when the authentication converter derives it from verified, sufficiently fresh evidence. Configure the expected challenge values under `iam.risk.step-up-acr` and `iam.risk.step-up-max-age`. The starter does not redirect browsers, authenticate factors, or configure Keycloak/another identity provider for you.
 
-See [USAGE.md](USAGE.md#manual-step-up) for the combined filter-chain, freshness evaluator, configuration, route, and method examples.
+See [USAGE-SPRING.md](USAGE-SPRING.md#route-level-and-manual-step-up) for the filter-chain, freshness evaluator, configuration, route, and method examples.
 
 ## Optional Redis velocity store
 
@@ -264,4 +309,6 @@ Add `iam-risk-ai`, configure the endpoint, model, optional API key, and timeout 
 - Keycloak/OIDC JWT verification, telemetry ingestion, signal quality, tenant mapping, audit storage, identity-provider flow setup, and provider credentials remain the consuming application's responsibility.
 - Redis is optional; the core and Spring modules do not require it.
 - The Spring starter exports an authorization manager but does not silently apply it to every route; route configuration must be explicit.
-- Tests use local HTTP stubs and unit-level checks. Redis server behavior should additionally be verified with the consumer's supported Redis/Testcontainers environment.
+- Redis Lua execution, Kafka record interception, and RabbitMQ listener advice have Testcontainers-backed integration tests. They start disposable Redis, Kafka, and RabbitMQ services and are skipped automatically when Docker is unavailable.
+- WebFlux/WebSocket, gRPC, and Spring Integration/TCP adapters are tested in-process because they do not depend on an external broker service; the consumer's identity-provider and transport deployment still require integration validation.
+- Run the complete SDK suite with `.\gradlew.bat -p .\iam-risk-sdk test` in PowerShell or `./gradlew -p iam-risk-sdk test` on macOS/Linux. A Docker-enabled test run executes the container-backed tests rather than skipping them.

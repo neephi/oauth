@@ -50,6 +50,14 @@ jobs:
       - name: Test IAM Risk SDK modules
         run: bash ./gradlew --no-daemon -p iam-risk-sdk test
 
+      - name: Set up Helm
+        uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.3
+
+      - name: Lint Helm chart
+        run: helm lint ./helm/iam-ai
+
       - name: Start live IAM observability stack
         run: docker compose --profile live --profile ollama up --build --detach
 
@@ -112,3 +120,72 @@ jobs:
       - name: Stop live IAM observability stack
         if: always()
         run: docker compose --profile live --profile ollama down --volumes --remove-orphans
+
+  storage-backends:
+    name: Storage adapters in Compose (CI only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Validate storage Compose file
+        run: docker compose -f compose.stores.yaml config --quiet
+
+      - name: Build storage-demo application image
+        run: docker compose -f compose.stores.yaml --profile storage-demo build storage-demo-app
+
+      - name: Exercise every configured store through the Spring application
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          active_profiles=(--profile storage-demo)
+          cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              docker compose -f compose.stores.yaml "${active_profiles[@]}" logs --tail 120 || true
+            fi
+            docker compose -f compose.stores.yaml "${active_profiles[@]}" down --volumes --remove-orphans || true
+          }
+          trap cleanup EXIT
+
+          for backend in redis mysql postgresql mongodb elasticsearch opensearch sqlite lucene; do
+            service=""
+            backend_profile=""
+            case "$backend" in
+              redis) service=redis; backend_profile=storage-redis ;;
+              mysql) service=mysql; backend_profile=storage-mysql ;;
+              postgresql) service=postgres; backend_profile=storage-postgresql ;;
+              mongodb) service=mongodb; backend_profile=storage-mongodb ;;
+              elasticsearch) service=elasticsearch; backend_profile=storage-elasticsearch ;;
+              opensearch) service=opensearch; backend_profile=storage-opensearch ;;
+              sqlite|lucene) ;;
+            esac
+
+            export IAM_RISK_VELOCITY_STORE="$backend"
+            active_profiles=(--profile storage-demo)
+            if [ -n "$backend_profile" ]; then
+              active_profiles+=(--profile "$backend_profile")
+              docker compose -f compose.stores.yaml "${active_profiles[@]}" up --detach --wait "$service"
+            fi
+
+            docker compose -f compose.stores.yaml "${active_profiles[@]}" up --detach --force-recreate storage-demo-app
+            ready=false
+            for attempt in $(seq 1 90); do
+              if curl --fail --silent http://127.0.0.1:8082/actuator/health >/dev/null; then
+                ready=true
+                break
+              fi
+              sleep 2
+            done
+            if [ "$ready" != true ]; then
+              echo "Storage demo did not become healthy for backend: $backend"
+              exit 1
+            fi
+
+            response=$(curl --fail --silent --show-error \
+              --request POST http://127.0.0.1:8082/demo/velocity-store/verify)
+            printf '%s' "$response" | python3 -c 'import json,sys; result=json.load(sys.stdin); backend=sys.argv[1]; assert result["backend"] == backend, result; assert result["firstDuplicate"] is False, result; assert result["retryDuplicate"] is True, result; assert result["windowCount"] == 1, result; print(f"{backend}: deduplication and sliding-window count verified")' "$backend"
+
+            docker compose -f compose.stores.yaml "${active_profiles[@]}" down --volumes --remove-orphans
+          done

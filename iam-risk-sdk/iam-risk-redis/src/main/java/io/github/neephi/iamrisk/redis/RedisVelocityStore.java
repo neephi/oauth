@@ -1,5 +1,8 @@
 package io.github.neephi.iamrisk.redis;
 
+import io.github.neephi.iamrisk.core.RiskVelocityEvent;
+import io.github.neephi.iamrisk.core.RiskVelocityResult;
+import io.github.neephi.iamrisk.core.RiskVelocityStore;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.HexFormat;
@@ -10,7 +13,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 
-public class RedisVelocityStore {
+public class RedisVelocityStore implements RiskVelocityStore {
 
     private final StringRedisTemplate redis;
     private final RedisScript<List> dedupAndWindowScript;
@@ -30,6 +33,26 @@ public class RedisVelocityStore {
         this.countWindowScript = Objects.requireNonNull(countWindowScript, "countWindowScript");
         this.hmacSecret = hmacSecret.getBytes(StandardCharsets.UTF_8);
     }
+
+    @Override
+    public RiskVelocityResult recordEvent(RiskVelocityEvent event, long windowMillis, long retentionMillis) {
+        Objects.requireNonNull(event, "event");
+        if (windowMillis <= 0 || retentionMillis <= 0) {
+            throw new IllegalArgumentException("Window and retention must be positive");
+        }
+        long ttlSeconds = Math.floorDiv(retentionMillis - 1, 1_000) + 1;
+        VelocityResult result = recordEvent(
+                event.tenantKey(),
+                event.subjectKey(),
+                event.metric(),
+                event.eventId(),
+                event.memberKey(),
+                event.occurredAtEpochMillis(),
+                windowMillis,
+                ttlSeconds);
+        return new RiskVelocityResult(result.duplicate(), result.windowCount());
+    }
+
 
     public VelocityResult recordEvent(
             String tenantId, String subjectId, String metric, String eventId,
@@ -62,6 +85,7 @@ public class RedisVelocityStore {
         return new VelocityResult(asLong(result.get(0)) == 1, asLong(result.get(1)));
     }
 
+    @Override
     public long countWindow(String tenantId, String subjectId, String metric, long nowEpochMs, long windowMs) {
         requireText(tenantId, "tenantId");
         requireText(subjectId, "subjectId");

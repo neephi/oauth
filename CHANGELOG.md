@@ -2,9 +2,26 @@
 
 Notable changes to this project are documented here.
 
-## [Unreleased]
+## [IAM Risk SDK 0.3.2 / Application 2.1.4] - 2026-12-25
 
 ### Added
+- Added `compose.stores.yaml` with individually selectable Redis, MySQL, PostgreSQL, MongoDB, Elasticsearch, and OpenSearch services; SQLite and Lucene run embedded in the sample app.
+- Added an isolated Spring `storage-demo` profile with conditional adapter wiring and a loopback-only endpoint that verifies idempotent recording and window counts for every store.
+- Added CI-only Compose integration checks that exercise each backend sequentially through the Spring app, alongside SDK Testcontainers coverage.
+- Added concrete SDK composition guidance for Kafka/Redis/AI, Kafka/MongoDB/AI, RabbitMQ/PostgreSQL/AI, TCP/Redis/AI, and gRPC/reactive/search/AI, keeping model advice separate from authorization.
+- Included the IAM Risk SDK composite build and storage adapters in the non-root application Docker build; bumped the sample application and Helm chart to `2.1.4`.
+- Added hosted Helm chart linting and a sequential Compose backend matrix to CI; the local machine does not start the new database services as part of this change.
+- Added a provider-neutral `RiskVelocityStore` contract and optional JDBC, MongoDB, Elasticsearch, OpenSearch, and Lucene adapters for idempotent tenant-scoped velocity events and distinct-member windows.
+- Added JDBC integration coverage for SQLite plus Testcontainers coverage for MySQL, PostgreSQL, MongoDB, Elasticsearch, and OpenSearch; embedded backends run in-process.
+- Added dedicated Maven Central consumer guides for the new storage modules and linked them from the SDK usage index and module catalog.
+- Added per-component IAM Risk SDK usage guides for core, Spring Security, Redis, AI, WebFlux/WebSocket, TCP, gRPC, Kafka, and RabbitMQ, linked from the SDK usage index.
+- Added Testcontainers-backed SDK integration tests for Redis Lua velocity operations, Kafka record interception, and RabbitMQ listener advice; these tests skip automatically when Docker is unavailable.
+- Added reactive WebSocket message-level step-up enforcement to `iam-risk-spring-webflux`, with trusted authentication/policy hooks and policy-violation close behavior.
+- Added optional `iam-risk-kafka` and `iam-risk-rabbitmq` SDK modules for step-up checks before selected broker messages reach their listeners.
+- Documented trusted authentication resolution, explicit message policies, and consumer-configured retry/dead-letter behavior for Kafka and RabbitMQ integrations.
+- Added transport-neutral `StepUpGuard` and `StepUpContext` APIs plus optional WebFlux, Spring Integration/TCP, and gRPC adapters for route and message/RPC step-up checks.
+- Added reactive `Mono`/`Flux` method interception and route challenges, Spring Integration channel enforcement, and gRPC status/trailer challenges with verified-authentication resolver hooks.
+- Added tests for non-Servlet method enforcement, reactive subscription and route flows, TCP message channel enforcement, and gRPC allow/deny/challenge behavior.
 - Added a live sample operation guarded by SDK `@RequireStepUp`, using the application's freshness-aware `acr=gold` and `auth_time` evaluator.
 - Added SDK `0.2.0` route- and method-level step-up to the Spring Boot application and extended the Keycloak verifier to cover both manual flows.
 - Expanded SDK usage documentation and linked it from the parent README.

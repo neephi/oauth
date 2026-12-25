@@ -25,17 +25,17 @@ public final class RequireStepUpAspect {
 
     @Around("@annotation(io.github.neephi.iamrisk.spring.RequireStepUp)")
     public Object requireStepUp(ProceedingJoinPoint joinPoint) throws Throwable {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
+            return joinPoint.proceed();
+        }
+
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
             throw new AuthenticationCredentialsNotFoundException(
                     "Authentication is required for a step-up-protected method");
-        }
-
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
-            throw new AccessDeniedException("Step-up-protected methods require an HTTP request context");
         }
 
         HttpServletRequest request = servletAttributes.getRequest();

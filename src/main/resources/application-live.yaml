@@ -1,6 +1,8 @@
 spring:
   autoconfigure:
-    exclude: io.github.manonworldrepository.iamrisk.redis.IamRiskRedisAutoConfiguration
+    exclude:
+      - io.github.manonworldrepository.iamrisk.redis.IamRiskRedisAutoConfiguration
+      - io.github.neephi.iamrisk.redis.IamRiskRedisAutoConfiguration
   security:
     oauth2:
       resourceserver:

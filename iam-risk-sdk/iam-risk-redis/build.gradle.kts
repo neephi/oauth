@@ -38,5 +38,7 @@ dependencies {
     api(project(":iam-risk-core"))
     api("org.springframework.boot:spring-boot-autoconfigure")
     api("org.springframework.data:spring-data-redis")
+    testImplementation("io.lettuce:lettuce-core")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
     testImplementation("org.springframework:spring-test")
 }

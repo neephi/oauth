@@ -1,0 +1,48 @@
+server:
+  port: 8080
+
+management:
+  health:
+    redis:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+iam:
+  risk:
+    velocity-store: ${IAM_RISK_VELOCITY_STORE:sqlite}
+    store:
+      redis:
+        host: ${IAM_RISK_STORE_REDIS_HOST:localhost}
+        port: ${IAM_RISK_STORE_REDIS_PORT:6379}
+        hmac-secret: ${IAM_RISK_STORE_REDIS_HMAC_SECRET:local-storage-demo-hmac-secret-change-before-use}
+      mysql:
+        url: ${IAM_RISK_STORE_MYSQL_URL:jdbc:mysql://localhost:3307/iamrisk}
+        username: ${IAM_RISK_STORE_MYSQL_USERNAME:iamrisk}
+        password: ${IAM_RISK_STORE_MYSQL_PASSWORD:iam-risk-local-only}
+      postgresql:
+        url: ${IAM_RISK_STORE_POSTGRESQL_URL:jdbc:postgresql://localhost:5433/iamrisk}
+        username: ${IAM_RISK_STORE_POSTGRESQL_USERNAME:iamrisk}
+        password: ${IAM_RISK_STORE_POSTGRESQL_PASSWORD:iam-risk-local-only}
+      sqlite:
+        url: ${IAM_RISK_STORE_SQLITE_URL:jdbc:sqlite:./build/iam-risk-storage-demo.db}
+      mongodb:
+        uri: ${IAM_RISK_STORE_MONGODB_URI:mongodb://localhost:27018/iamrisk}
+        database: ${IAM_RISK_STORE_MONGODB_DATABASE:iamrisk}
+      elasticsearch:
+        endpoint: ${IAM_RISK_STORE_ELASTICSEARCH_ENDPOINT:http://localhost:9201}
+        index: ${IAM_RISK_STORE_ELASTICSEARCH_INDEX:iam-risk-velocity}
+        username: ${IAM_RISK_STORE_ELASTICSEARCH_USERNAME:}
+        password: ${IAM_RISK_STORE_ELASTICSEARCH_PASSWORD:}
+      opensearch:
+        endpoint: ${IAM_RISK_STORE_OPENSEARCH_ENDPOINT:http://localhost:9202}
+        index: ${IAM_RISK_STORE_OPENSEARCH_INDEX:iam-risk-velocity}
+        username: ${IAM_RISK_STORE_OPENSEARCH_USERNAME:}
+        password: ${IAM_RISK_STORE_OPENSEARCH_PASSWORD:}
+      lucene:
+        directory: ${IAM_RISK_STORE_LUCENE_DIRECTORY:./build/iam-risk-lucene}

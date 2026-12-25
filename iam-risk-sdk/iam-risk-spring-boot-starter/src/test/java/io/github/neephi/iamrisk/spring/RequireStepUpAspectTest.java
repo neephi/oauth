@@ -74,13 +74,26 @@ class RequireStepUpAspectTest {
     }
 
     @Test
-    void failsClosedWithoutHttpRequestContext() {
+    void allowsAnnotatedMethodWithoutHttpContextWhenStepUpEvidenceIsPresent() {
         try (AnnotationConfigApplicationContext context =
                 new AnnotationConfigApplicationContext(TestConfiguration.class)) {
             authenticate(List.of(new SimpleGrantedAuthority("AMR_MFA")));
             SensitiveOperations operations = context.getBean(SensitiveOperations.class);
 
-            assertThrows(AccessDeniedException.class, operations::confirmTransfer);
+            assertEquals("confirmed", operations.confirmTransfer());
+
+            assertEquals(1, context.getBean(AtomicInteger.class).get());
+        }
+    }
+
+    @Test
+    void deniesNonServletMethodCallWhenStepUpEvidenceIsMissing() {
+        try (AnnotationConfigApplicationContext context =
+                new AnnotationConfigApplicationContext(TestConfiguration.class)) {
+            authenticate(List.of());
+            SensitiveOperations operations = context.getBean(SensitiveOperations.class);
+
+            assertThrows(StepUpRequiredException.class, operations::confirmTransfer);
 
             assertEquals(0, context.getBean(AtomicInteger.class).get());
         }

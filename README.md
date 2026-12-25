@@ -22,6 +22,8 @@ AI output is advisory only. Authentication and authorization decisions are made 
 - [Simulate the five scenarios](#cross-platform-scenario-simulator)
 - [What is implemented](#what-is-implemented)
 - [Redis velocity tracking](#redis-velocity-tracking)
+- [Selectable velocity-store examples](#selectable-velocity-store-examples)
+- [Combining transports, stores, and AI advice](#combining-transports-stores-and-ai-advice)
 - [Container deployment](#container-deployment)
 - [Configuration](#configuration)
 - [Project layout](#project-layout)
@@ -407,9 +409,45 @@ $env:IAM_VELOCITY_HMAC_SECRET = '<provide-a-random-secret-of-at-least-32-bytes>'
 
 `application-live.yaml` maps that environment variable to `iam.risk.redis.hmac-secret`. Use a secrets manager or equivalent protected configuration in deployed environments, and plan secret rotation because changing the HMAC key changes the identifiers used for Redis keys.
 
+## Selectable velocity-store examples
+
+The separate `compose.stores.yaml` file and `storage-demo` Spring profile provide runnable examples for Redis, MySQL, PostgreSQL, SQLite, MongoDB, Elasticsearch, OpenSearch, and Lucene. The Spring configuration selects exactly one implementation of the SDK `RiskVelocityStore` contract with `IAM_RISK_VELOCITY_STORE`; its `POST /demo/velocity-store/verify` endpoint records one synthetic event twice and reports the deduplication and current-window count. The profile denies every other route, and Compose publishes the endpoint only on loopback at `http://127.0.0.1:8082`.
+
+The external servers are opt-in Compose profiles; start one at a time rather than allocating all databases together. MySQL, PostgreSQL, MongoDB, Elasticsearch, OpenSearch, and Redis have their own service profiles. SQLite and Lucene are embedded stores and run inside the application container, with their files persisted in its named data volume. These are isolated development defaults, not production credentials or configuration.
+
+The Compose server images are pinned to Redis `7.4.2-alpine`, MySQL `8.4`, PostgreSQL `17-alpine`, MongoDB `7.0.14`, Elasticsearch `8.15.0`, and OpenSearch `2.17.1`, matching the SDK integration-test images. JDBC driver versions are resolved by the Gradle dependency management; the Lucene adapter uses Lucene `10.6.1`.
+
+Example in PowerShell with MySQL:
+
+```powershell
+$env:IAM_RISK_VELOCITY_STORE = 'mysql'
+docker compose -f .\compose.stores.yaml --profile storage-mysql up --detach --wait mysql
+docker compose -f .\compose.stores.yaml --profile storage-demo up --build --detach storage-demo-app
+Invoke-RestMethod -Method Post 'http://127.0.0.1:8082/demo/velocity-store/verify' | ConvertTo-Json
+docker compose -f .\compose.stores.yaml --profile storage-demo --profile storage-mysql down
+```
+
+Choose `redis`, `postgresql`, `mongodb`, `elasticsearch`, or `opensearch` and enable the matching `storage-<backend>` profile instead. For embedded storage, set `IAM_RISK_VELOCITY_STORE` to `sqlite` or `lucene`, then start only `storage-demo-app` with the `storage-demo` profile. The same verification endpoint works for each backend. `down` keeps named data volumes; do not add `--volumes` unless you intend to delete the demo data. To use a non-default host port or local database credentials, set the corresponding `STORAGE_*` or `IAM_RISK_*` environment variables before starting Compose.
+
+The sample's `VelocityStoreExampleConfiguration` has one conditional Spring bean example per adapter. It demonstrates adapter selection and storage semantics; it does not switch the existing `live` authorization pipeline away from Redis or connect broker transports to this demo endpoint. Run the SDK and Compose integration checks in GitHub Actions for the complete backend matrix; this repository's CI starts one external backend at a time and also tests SQLite/Lucene in-process.
+
+## Combining transports, stores, and AI advice
+
+The SDK adapters compose through application-owned ports; selecting a store does not automatically connect it to Kafka, TCP, or an AI provider. A safe common flow is: authenticate and resolve tenant/subject from trusted context, record or read features through the selected `RiskVelocityStore`, map them into core `RiskSignals`, evaluate deterministic policy, then enforce that policy in the transport. If useful, call `RiskAdvisor` separately with minimized aggregate signals and the already-computed decision.
+
+| Combination | Example responsibility split |
+| --- | --- |
+| Kafka + Redis + AI | A trusted event consumer updates Redis velocity features; the core evaluates risk; an asynchronous reporting path may ask AI for an explanation. The listener or application policy—not the AI response—controls processing. |
+| Kafka/RabbitMQ + MongoDB + AI | Persist event history or idempotency metadata in MongoDB, map verified events to core signals, then publish bounded AI advice to an operator workflow. Never trust broker headers as identity or MFA proof. |
+| TCP + Redis + AI | The Spring Integration/TCP boundary resolves the authenticated connection, loads Redis features, and invokes deterministic `StepUpGuard` before the command. AI advice stays off the synchronous authorization path. |
+| gRPC/WebFlux + PostgreSQL or search store + AI | Resolve authenticated context in the transport adapter, query the selected shared store, and enforce deterministic rules; optionally generate an advisory after the decision. |
+| Single-process service + SQLite/Lucene | Use the embedded adapter for local or single-instance examples. Neither is a shared distributed feature store; AI remains an optional downstream adviser. |
+
+For Kafka, RabbitMQ, TCP, gRPC, WebFlux/WebSocket, and storage adapter APIs, see the linked component guides in [`iam-risk-sdk/USAGE.md`](iam-risk-sdk/USAGE.md). The transport/broker guides describe SDK extension points; the sample application does not claim that its live Keycloak/Redis flow automatically consumes those brokers. A Kafka background consumer also cannot redirect a human to complete MFA: require human step-up before publishing a sensitive command, or explicitly defer/quarantine it for a human workflow.
+
 ## Container deployment
 
-The root `Dockerfile` builds the Spring Boot application as a non-root container. `compose.yaml` provides a `live` stack with the app, Keycloak `26.4.1`, Redis `7.4.2-alpine`, Prometheus `3.6.0`, and Grafana `12.2.0`; the optional `ollama` profile adds Ollama `0.40.22` for local inference. Redis, model, and monitoring data use named volumes. Compose and the Helm chart import the development-only realm from `src/main/resources/keycloak/iam-live-realm.json` and its checked-in chart copy. Keycloak runs in development mode for local use only. Redis and model endpoints should not be exposed publicly.
+The root `Dockerfile` builds the Spring Boot application as a non-root container and includes the SDK composite build. `compose.yaml` provides a `live` stack with the app, Keycloak `26.4.1`, Redis `7.4.2-alpine`, Prometheus `3.6.0`, and Grafana `12.2.0`; the optional `ollama` profile adds Ollama `0.40.22` for local inference. `compose.stores.yaml` separately defines opt-in profiles for Redis, MySQL, PostgreSQL, MongoDB, Elasticsearch, and OpenSearch plus the storage-demo app; SQLite and Lucene run embedded in that app. Redis, model, monitoring, database, and embedded-store data use named volumes. Compose and the Helm chart import the development-only realm from `src/main/resources/keycloak/iam-live-realm.json` and its checked-in chart copy. Keycloak runs in development mode for local use only. Redis and model endpoints should not be exposed publicly.
 
 Set `IAM_VELOCITY_HMAC_SECRET`, `KEYCLOAK_ADMIN_USERNAME`, and `KEYCLOAK_ADMIN_PASSWORD` before starting Compose. The complete service instructions, including running Spring Boot on Windows, are in [Live local profile](#live-local-profile). Compose uses Keycloak's published loopback URL as the token issuer so host-side Authorization Code + PKCE clients can follow login forms; the app uses the Docker-network JWK endpoint for signature keys.
 
@@ -417,7 +455,7 @@ The Helm chart is in `helm/iam-ai`. It deploys the app, Keycloak, and Redis as i
 
 ## Configuration
 
-`src/main/resources/application.yaml` sets the application name; `application-live.yaml` configures the Keycloak issuer/JWK endpoint, Redis connection, HMAC secret, generic AI endpoint/model/credentials and bounded response timeout, MFA ACR/freshness policy, and Prometheus actuator exposure. Activate the live configuration with `SPRING_PROFILES_ACTIVE=live`; `IAM_VELOCITY_HMAC_SECRET` must be at least 32 bytes. The deterministic risk threshold defaults to `0.75`; step-up defaults to ACR `gold` with a five-minute `auth_time` freshness limit (`IAM_STEP_UP_ACR`, `IAM_STEP_UP_MAX_AGE`). Do not commit credentials or production secrets.
+`src/main/resources/application.yaml` sets the application name; `application-live.yaml` configures the Keycloak issuer/JWK endpoint, Redis connection, HMAC secret, generic AI endpoint/model/credentials and bounded response timeout, MFA ACR/freshness policy, and Prometheus actuator exposure. `application-storage-demo.yaml` configures the isolated selectable-store sample. Activate the live configuration with `SPRING_PROFILES_ACTIVE=live`; `IAM_VELOCITY_HMAC_SECRET` must be at least 32 bytes. The deterministic risk threshold defaults to `0.75`; step-up defaults to ACR `gold` with a five-minute `auth_time` freshness limit (`IAM_STEP_UP_ACR`, `IAM_STEP_UP_MAX_AGE`). Do not commit credentials or production secrets.
 
 Example configuration shape (supply real values outside version control):
 
@@ -447,8 +485,9 @@ spring:
 ## Project layout
 
 ```text
-Dockerfile                      Multi-stage, non-root application image
+Dockerfile                      Multi-stage, non-root application image including SDK sources
 compose.yaml                    Local live app, Keycloak, Redis, optional Ollama, Prometheus, and Grafana
+compose.stores.yaml             Optional Redis/SQL/Mongo/search and embedded-store examples
 monitoring/                     Prometheus scrape config and provisioned Grafana dashboard
 docs/images/                    README dashboard screenshot
 scripts/                        Cross-platform IAM scenario and MFA step-up verifiers
@@ -458,11 +497,13 @@ src/main/java/io/github/neephi/oauth/
   iam/
     governance/                  Policy review gate and interfaces
     redis/                       SDK Redis adapter wiring for the live profile
+    risk/store/                  Selectable velocity-store wiring and loopback-only demo endpoint
     risk/                        Demo/live risk APIs, Redis signals, configurable AI advisory, metrics, decision agent
     security/                    Tenant claims, Keycloak authority mapping, and ACR freshness policy
 src/main/resources/
   application.yaml
   application-live.yaml          Keycloak, Redis, configurable AI, and Prometheus actuator configuration
+  application-storage-demo.yaml  Selectable SDK store examples; local demo profile only
   keycloak/iam-live-realm.json   Local-only imported test realm
 src/test/java/io/github/neephi/oauth/
   iam/governance/                Policy-review tests
@@ -471,18 +512,20 @@ src/test/java/io/github/neephi/oauth/
   iam/security/                  Keycloak JWT, MFA realm, ACR policy, and challenge-handler tests
 src/test/resources/
   iam-test-realm.json            Isolated Keycloak test realm and accounts
-iam-risk-sdk/                    SDK source and its independent test suite
+iam-risk-sdk/                    SDK source and independent tests (see usage guide below)
 ```
+
+The reusable SDK's module-by-module Java and Spring integration examples are in the [SDK usage guide](iam-risk-sdk/USAGE.md). The repository root includes the SDK composite build so the storage-demo profile and CI compile directly against the adapter sources while `0.3.2` is being validated for publication.
 
 ## Dependency resolution
 
-The Gradle wrapper resolves the sample's dependencies from Maven Central; `build.gradle.kts` is the authoritative list of the currently pinned versions. No package-repository credentials are needed to build or test the sample.
+The Gradle wrapper resolves published application dependencies from Maven Central; `settings.gradle.kts` also includes the local `iam-risk-sdk` composite build for the adapter examples. `build.gradle.kts` is the authoritative dependency list. No package-repository credentials are needed to build or test the sample.
 
 ## Scope and production considerations
 
 This codebase demonstrates selected IAM building blocks; it is not a complete IAM platform. The following broader architecture ideas are not implemented here and require separate design, code, and operational controls:
 
-- Kafka event ingestion, stream processing, baseline storage, and non-human identity anomaly detection.
+- Automatic connection from the live application's event endpoint to Kafka/RabbitMQ, stream processing, and non-human identity anomaly detection. The SDK has optional transport and store adapters, and the sample's isolated storage profile exercises store selection; the live workflow still uses its Redis-specific event path.
 - Automatic Keycloak login-event listeners or a Kafka telemetry ingestion pipeline; a trusted upstream collector must post events to the live telemetry API.
 - A production ML model, model monitoring, model-drift controls, or durable audit. The deterministic risk gate is wired to this sample application's protected API routes, but not to Keycloak's own password/token endpoints.
 - Automatic Keycloak session revocation, OAuth credential rotation, Keycloak MFA-push cancellation, provider-side rate limiting, or alert delivery still require dedicated integrations.
