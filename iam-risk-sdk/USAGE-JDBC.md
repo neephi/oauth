@@ -1,6 +1,6 @@
 # JDBC velocity store: MySQL, PostgreSQL, and SQLite
 
-`iam-risk-jdbc` implements the core `RiskVelocityStore` port using standard JDBC. The source is in the upcoming `0.3.2-SNAPSHOT` SDK; use the `0.3.2` Maven Central coordinate only after that release is published. Add the driver for the database you actually use; drivers are intentionally not bundled by the adapter.
+`iam-risk-jdbc` implements the core `RiskVelocityStore` port using standard JDBC and is available in release `0.3.2`. Add the driver for the database you actually use; drivers are intentionally not bundled by the adapter.
 
 ## Dependencies
 

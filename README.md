@@ -515,7 +515,7 @@ src/test/resources/
 iam-risk-sdk/                    SDK source and independent tests (see usage guide below)
 ```
 
-The reusable SDK's module-by-module Java and Spring integration examples are in the [SDK usage guide](iam-risk-sdk/USAGE.md). The repository root includes the SDK composite build so the storage-demo profile and CI compile directly against the adapter sources while `0.3.2` is being validated for publication.
+The reusable SDK's module-by-module Java and Spring integration examples are in the [SDK usage guide](iam-risk-sdk/USAGE.md). SDK `0.3.2` has been published in Sonatype Central; its Maven indexing may take additional time. The repository root includes the SDK `0.3.3-SNAPSHOT` composite build so the storage-demo profile and CI compile directly against the next source version.
 
 ## Dependency resolution
 

@@ -1,6 +1,6 @@
 # MongoDB velocity store
 
-`iam-risk-mongodb` implements `RiskVelocityStore` using the MongoDB synchronous Java driver. It is in the upcoming `0.3.2-SNAPSHOT` SDK; use the Maven Central `0.3.2` coordinate only after the release is published.
+`iam-risk-mongodb` implements `RiskVelocityStore` using the MongoDB synchronous Java driver and is available in release `0.3.2`.
 
 ## Dependency
 

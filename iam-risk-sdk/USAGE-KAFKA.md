@@ -1,6 +1,6 @@
 # Kafka consumer step-up usage
 
-`iam-risk-kafka` provides a Spring Kafka `RecordInterceptor` that checks selected records before a listener receives them. It is currently `0.3.2-SNAPSHOT` source and is not yet available from Maven Central. Use these coordinates only after that release is published.
+`iam-risk-kafka` provides a Spring Kafka `RecordInterceptor` that checks selected records before a listener receives them and is available in release `0.3.2`.
 
 ## Dependencies
 

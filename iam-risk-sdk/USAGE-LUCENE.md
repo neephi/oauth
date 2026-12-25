@@ -1,6 +1,6 @@
 # Embedded Apache Lucene velocity store
 
-`iam-risk-lucene` provides a local, embedded implementation of `RiskVelocityStore`. It is in the upcoming `0.3.2-SNAPSHOT` SDK; use `0.3.2` from Maven Central only after that release is published. Lucene is a library, not a network database: one application process must own the index writer and index directory.
+`iam-risk-lucene` provides a local, embedded implementation of `RiskVelocityStore` and is available in release `0.3.2`. Lucene is a library, not a network database: one application process must own the index writer and index directory.
 
 ## Dependency
 

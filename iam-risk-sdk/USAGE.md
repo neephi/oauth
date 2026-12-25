@@ -2,7 +2,7 @@
 
 This is the entry point to the SDK's component-specific integration guides. Each guide focuses on one artifact and includes its dependency, setup, usage, and integration boundaries. Examples use Maven Central and the `io.github.neephi.iamrisk.*` Java packages.
 
-The SDK requires Java 25. Core, Spring Boot starter, Redis, and AI artifacts are published at version `0.3.1`. Transport adapters and the new JDBC, MongoDB, Elasticsearch, OpenSearch, and Lucene stores are currently `0.3.2-SNAPSHOT` source; use their `0.3.2` coordinates only after that release is published in Maven Central.
+The SDK requires Java 25. Core, Spring Boot starter, Redis, AI, transport, and storage artifacts are published at version `0.3.2`. Maven Central indexing may lag after Central Portal publication.
 
 ## Choose a component guide
 
@@ -26,7 +26,7 @@ The SDK requires Java 25. Core, Spring Boot starter, Redis, and AI artifacts are
 
 ## Common integration rules
 
-- Add only the modules your application uses. Core, Spring Boot starter, Redis, and AI are published at `0.3.1`; transport and storage adapters are `0.3.2-SNAPSHOT` source until `0.3.2` is published.
+- Add only the modules your application uses. All listed core, Spring, transport, Redis, AI, and storage artifacts are published at `0.3.2`.
 - The application must authenticate the caller, resolve tenant and subject from trusted context, and supply reliable risk signals or authentication evidence.
 - Do not treat caller-controlled HTTP headers, TCP payloads, gRPC metadata, broker headers, or AI output as proof of identity or MFA.
 - Deterministic application policy makes allow/deny decisions. AI is advisory and cannot authorize requests or mutate IAM configuration.
@@ -40,14 +40,14 @@ SDK modules are composable libraries, not an automatically connected pipeline. Y
 
 | Integration scenario | Modules to combine | Composition and availability |
 | --- | --- | --- |
-| Spring MVC/API with velocity-based risk | `iam-risk-core` + `iam-risk-spring-boot-starter` + optional `iam-risk-redis` and `iam-risk-ai` | Use the Spring starter on selected routes or `@RequireStepUp` methods. The application maps trusted Redis features into core signals; call AI separately for operator-facing explanations. All listed artifacts are published at `0.3.1`. |
-| TCP command with Redis signals and AI advice | `iam-risk-core` + `iam-risk-spring-boot-starter` + `iam-risk-spring-integration` + optional `iam-risk-redis` and `iam-risk-ai` | Authenticate the connection, resolve verified identity, load/map features, and run deterministic policy before the protected operation. The Spring Integration adapter and transport-neutral `StepUpGuard` are `0.3.2-SNAPSHOT` source until that release is published. |
-| Reactive HTTP or WebSocket messages | `iam-risk-core` + `iam-risk-spring-webflux` + optional `iam-risk-redis` and `iam-risk-ai` | Resolve authentication from trusted reactive context, evaluate application-provided signals, and apply reactive route/method/message checks. `iam-risk-spring-webflux` is `0.3.2-SNAPSHOT` source until published. |
-| gRPC service methods | `iam-risk-core` + `iam-risk-spring-boot-starter` + `iam-risk-grpc` + optional `iam-risk-redis` and `iam-risk-ai` | Establish verified authentication before the gRPC step-up interceptor. Return the adapter's status/trailers to the client; the client completes stronger authentication and retries. `iam-risk-grpc` is `0.3.2-SNAPSHOT` source until published. |
-| Kafka or RabbitMQ consumers | `iam-risk-core` + `iam-risk-spring-boot-starter` + `iam-risk-kafka` or `iam-risk-rabbitmq` + optional `iam-risk-redis` and `iam-risk-ai` | Resolve identity and assurance from a trusted source, not broker headers. If a human must step up, require it before publishing the command or reject/quarantine it for a deliberate workflow; a background listener cannot redirect a user. These broker adapters are `0.3.2-SNAPSHOT` source until published. |
-| Relational velocity store | `iam-risk-core` + `iam-risk-jdbc` + optional transport/security adapter and `iam-risk-ai` | Use MySQL or PostgreSQL for shared instances, or SQLite for a single-process install. The application maps window counts into signals; JDBC and drivers are not auto-selected. Store adapter is `0.3.2-SNAPSHOT` source until published. |
-| Document/search velocity store | `iam-risk-core` + one of `iam-risk-mongodb`, `iam-risk-elasticsearch`, or `iam-risk-opensearch` + optional `iam-risk-ai` | Select one backend, resolve tenant/subject from verified context, and map queried features before deterministic evaluation. These adapters are `0.3.2-SNAPSHOT` source until published. |
-| Embedded search feature store | `iam-risk-core` + `iam-risk-lucene` + optional `iam-risk-ai` | Use only for local or single-instance workloads; Lucene is not a shared distributed database. The Lucene adapter is `0.3.2-SNAPSHOT` source until published. |
+| Spring MVC/API with velocity-based risk | `iam-risk-core` + `iam-risk-spring-boot-starter` + optional `iam-risk-redis` and `iam-risk-ai` | Use the Spring starter on selected routes or `@RequireStepUp` methods. The application maps trusted Redis features into core signals; call AI separately for operator-facing explanations. All listed artifacts are published at `0.3.2`. |
+| TCP command with Redis signals and AI advice | `iam-risk-core` + `iam-risk-spring-boot-starter` + `iam-risk-spring-integration` + optional `iam-risk-redis` and `iam-risk-ai` | Authenticate the connection, resolve verified identity, load/map features, and run deterministic policy before the protected operation. The Spring Integration adapter and transport-neutral `StepUpGuard` are available in `0.3.2`. |
+| Reactive HTTP or WebSocket messages | `iam-risk-core` + `iam-risk-spring-webflux` + optional `iam-risk-redis` and `iam-risk-ai` | Resolve authentication from trusted reactive context, evaluate application-provided signals, and apply reactive route/method/message checks. The adapter is available in `0.3.2`. |
+| gRPC service methods | `iam-risk-core` + `iam-risk-spring-boot-starter` + `iam-risk-grpc` + optional `iam-risk-redis` and `iam-risk-ai` | Establish verified authentication before the gRPC step-up interceptor. Return the adapter's status/trailers to the client; the client completes stronger authentication and retries. The adapter is available in `0.3.2`. |
+| Kafka or RabbitMQ consumers | `iam-risk-core` + `iam-risk-spring-boot-starter` + `iam-risk-kafka` or `iam-risk-rabbitmq` + optional `iam-risk-redis` and `iam-risk-ai` | Resolve identity and assurance from a trusted source, not broker headers. If a human must step up, require it before publishing the command or reject/quarantine it for a deliberate workflow; a background listener cannot redirect a user. The broker adapters are available in `0.3.2`. |
+| Relational velocity store | `iam-risk-core` + `iam-risk-jdbc` + optional transport/security adapter and `iam-risk-ai` | Use MySQL or PostgreSQL for shared instances, or SQLite for a single-process install. The application maps window counts into signals; JDBC and drivers are not auto-selected. The store adapter is available in `0.3.2`. |
+| Document/search velocity store | `iam-risk-core` + one of `iam-risk-mongodb`, `iam-risk-elasticsearch`, or `iam-risk-opensearch` + optional `iam-risk-ai` | Select one backend, resolve tenant/subject from verified context, and map queried features before deterministic evaluation. These adapters are available in `0.3.2`. |
+| Embedded search feature store | `iam-risk-core` + `iam-risk-lucene` + optional `iam-risk-ai` | Use only for local or single-instance workloads; Lucene is not a shared distributed database. The Lucene adapter is available in `0.3.2`. |
 
 ### Example: TCP + Redis + deterministic core + AI
 
@@ -59,7 +59,7 @@ For a TCP-protected operation, the application can compose the modules in this o
 4. If deterministic policy requires step-up, call `StepUpGuard` before invoking the sensitive method. Translate missing/insufficient evidence into the response or error behavior defined by your TCP protocol.
 5. Optionally send minimized signals and the already-computed decision to `RiskAdvisor` from a separate reporting/operations path. Never wait for AI to decide whether the TCP operation is allowed.
 
-The enforcement portion is application orchestration; `featureStore` and `paymentService` below are application-owned components. This snippet only applies the core's step-up flag; it does not implement source throttling, client throttling, or human approval for other findings. Those controls must be configured by the application. The TCP guard APIs shown here are in `0.3.2-SNAPSHOT` source, not in the published `0.3.1` artifacts:
+The enforcement portion is application orchestration; `featureStore` and `paymentService` below are application-owned components. This snippet only applies the core's step-up flag; it does not implement source throttling, client throttling, or human approval for other findings. Those controls must be configured by the application. The TCP guard APIs shown here are included in the published `0.3.2` artifacts:
 
 ```java
 RiskSignals signals = featureStore.load(trustedContext);
@@ -124,7 +124,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.neephi:iam-risk-core:0.3.1")
+    implementation("io.github.neephi:iam-risk-core:0.3.2")
 }
 ```
 
@@ -134,7 +134,7 @@ For a Maven consumer, use Maven Central (the default Maven repository) and add t
 <dependency>
     <groupId>io.github.neephi</groupId>
     <artifactId>iam-risk-core</artifactId>
-    <version>0.3.1</version>
+    <version>0.3.2</version>
 </dependency>
 ```
 
@@ -181,7 +181,7 @@ The sample signals meet the core's credential-stuffing rule (at least 10 failed 
 | Privilege escalation | At least 3 privileged actions in 5 minutes, or any sensitive grant. | Score `0.95`; recommend holding the change for human approval. |
 | MFA fatigue | At least 5 push attempts and 3 denials in 15 minutes. | Score `0.95`; recommend stopping pushes and requiring an alternate factor. |
 
-The overall decision sets `stepUpRequired` when its highest finding score is at least `0.75` by default. `RiskRemediationPlanner` returns a deterministic description of actions. SDK `0.3.1` also provides an opt-in executor for application-owned handlers; it does not execute handlers automatically from authorization or AI output. The consuming application remains responsible for each control and any identity-provider operation.
+The overall decision sets `stepUpRequired` when its highest finding score is at least `0.75` by default. `RiskRemediationPlanner` returns a deterministic description of actions. SDK `0.3.2` also provides an opt-in executor for application-owned handlers; it does not execute handlers automatically from authorization or AI output. The consuming application remains responsible for each control and any identity-provider operation.
 
 When `RiskAwareAuthorizationManager` is attached to a route, it allows a low-risk request; for a high-risk request it allows only an authenticated principal already carrying the configured MFA authority (`AMR_MFA` by default), otherwise it denies the request. This generic manager does not distinguish the five threat-specific actions and does not create an interactive MFA challenge. Use explicit route/method step-up for a challenge, and add application-owned policy for source throttling, workloads, and approvals. Do not treat AI advice as enforcement.
 
@@ -290,12 +290,12 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.1")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.2")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
     // Add these optional modules only when using the corresponding adapter.
-    implementation("io.github.neephi:iam-risk-redis:0.3.1")
+    implementation("io.github.neephi:iam-risk-redis:0.3.2")
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
-    implementation("io.github.neephi:iam-risk-ai:0.3.1")
+    implementation("io.github.neephi:iam-risk-ai:0.3.2")
 }
 ```
 
@@ -445,7 +445,7 @@ Important integration limit: `RiskContext` contains only tenant and subject iden
 
 ## Manual step-up
 
-The route-level manager is already attached to `/api/payments/confirm/**` in the combined filter-chain example above. Add the `iam-risk-spring-boot-starter:0.3.1` dependency shown earlier; there is no separate chain bean to add.
+The route-level manager is already attached to `/api/payments/confirm/**` in the combined filter-chain example above. Add the `iam-risk-spring-boot-starter:0.3.2` dependency shown earlier; there is no separate chain bean to add.
 
 Configure the challenge values to match the high-assurance flow supported by your identity provider. These values populate the `WWW-Authenticate` response when an explicitly protected route needs step-up:
 
@@ -524,7 +524,7 @@ The starter does not configure Keycloak or another identity provider. Configure 
 
 ## Non-Servlet, WebFlux, WebSocket, TCP, gRPC, Kafka, and RabbitMQ step-up
 
-The transport additions below are source-only in SDK `0.3.2-SNAPSHOT`; their Maven Central artifacts become usable after that release is published. Add only the adapters used by your application:
+The transport additions below are included in SDK `0.3.2`. Add only the adapters used by your application:
 
 ```kotlin
 dependencies {
@@ -752,7 +752,7 @@ public void handlePayment(PaymentCommand command) {
 
 The resolver must validate an identity assertion or use another trusted source; the broker's delivery metadata identifies routing, not necessarily the end user or their MFA assurance. A missing principal or insufficient evidence prevents listener execution. Configure requeue, retry, and dead-letter behavior so step-up failures do not create an infinite redelivery loop; RabbitMQ cannot interactively challenge a user either.
 
-For both brokers, the adapters are enforcement hooks, not producer authentication, event collection, broker authorization, or automatic remediation. `StepUpGuard` and both adapters are source-only in `0.3.2-SNAPSHOT` until the corresponding signed Maven Central deployment is published. AI output remains advisory and cannot affect these checks.
+For both brokers, the adapters are enforcement hooks, not producer authentication, event collection, broker authorization, or automatic remediation. `StepUpGuard` and both broker adapters are included in the published `0.3.2` release. AI output remains advisory and cannot affect these checks.
 
 ## AI advisory integration
 
@@ -813,11 +813,11 @@ The SDK uses a bounded HTTP timeout and response size and accepts only a two-str
 ## Integration checklist and boundaries
 
 - Add `iam-risk-core` for deterministic feature evaluation; add the Spring starter to expose the authorization and transport-neutral step-up components.
-- Add `iam-risk-spring-webflux`, `iam-risk-spring-integration`, or `iam-risk-grpc` only for the corresponding transport. These new artifacts are source-only in `0.3.2-SNAPSHOT` until their Central publication.
+- Add `iam-risk-spring-webflux`, `iam-risk-spring-integration`, or `iam-risk-grpc` only for the corresponding transport; these adapters are included in SDK `0.3.2`.
 - Add `iam-risk-redis` plus Spring Data Redis only if Redis is the application's feature store. The Redis auto-configuration creates a `RedisVelocityStore`; the application still implements event ingestion and `RiskFeatureStore` mapping.
 - Add `iam-risk-ai` only if advisory explanations are wanted. Define the `RiskAdvisor` bean yourself and invoke it outside the security chain.
 - Keep JWT signature/issuer validation, tenant claims, verified MFA authorities, scope/role policy, feature freshness, and final enforcement under application control. Never derive tenant identity from an untrusted request parameter.
-- The `0.3.1` remediation executor is explicit opt-in and does not execute automatically during authorization. The new transport APIs are planned for `0.3.2` and are not present in the published `0.3.1` artifacts.
+- The `0.3.2` remediation executor is explicit opt-in and does not execute automatically during authorization. The transport APIs are also part of `0.3.2` and require explicit application wiring.
 - The SDK does not configure the identity provider, throttle its login endpoint, revoke sessions, rotate OAuth credentials, cancel MFA pushes, send alerts, or automatically hold a privilege change for human review.
 
 </details>

@@ -1,6 +1,6 @@
 # OpenSearch velocity store
 
-`iam-risk-opensearch` provides an OpenSearch-specific entry point to the SDK's shared Elasticsearch-compatible REST store. It is in the upcoming `0.3.2-SNAPSHOT` SDK; use version `0.3.2` from Maven Central only after that release has been published. The adapter creates its event and member indices at startup, so the configured account needs permission to create indices and read/write/delete documents.
+`iam-risk-opensearch` provides an OpenSearch-specific entry point to the SDK's shared Elasticsearch-compatible REST store and is available in release `0.3.2`. The adapter creates its event and member indices at startup, so the configured account needs permission to create indices and read/write/delete documents.
 
 ## Dependency
 

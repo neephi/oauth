@@ -1,6 +1,6 @@
 # TCP and Spring Integration usage
 
-`iam-risk-spring-integration` provides a `ChannelInterceptor` for explicitly protected Spring Integration channels, including inbound channels behind TCP gateways. The module and transport-neutral `StepUpGuard` are currently `0.3.2-SNAPSHOT` source; use the `0.3.2` dependency only after that release is published.
+`iam-risk-spring-integration` provides a `ChannelInterceptor` for explicitly protected Spring Integration channels, including inbound channels behind TCP gateways. The module and transport-neutral `StepUpGuard` are available in release `0.3.2`.
 
 ## Dependencies
 

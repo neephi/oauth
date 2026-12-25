@@ -28,7 +28,7 @@ AI output is informational only. It never makes allow/deny decisions, changes th
 
 ## Maven Central dependencies
 
-The published Maven Central release is `0.3.1`. The transport adapters, the new JDBC/MongoDB/Elasticsearch/OpenSearch/Lucene stores, and their shared velocity-store API are currently in `0.3.2-SNAPSHOT` source. Use `0.3.2` coordinates only after the signed Central Portal deployment has been published. The group ID is `io.github.neephi`. Maven consumers use Maven Central by default; Gradle consumers should add `mavenCentral()`:
+The latest SDK release is `0.3.2`, published to Sonatype Central. Public repository indexing may lag after a Central Portal publication. All modules use group ID `io.github.neephi`; Maven consumers use Maven Central by default, and Gradle consumers should add `mavenCentral()`:
 
 ```kotlin
 repositories {
@@ -36,21 +36,25 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.neephi:iam-risk-core:0.3.1")
-    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.1")
+    implementation("io.github.neephi:iam-risk-core:0.3.2")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.2")
     // Optional integrations; add only the modules you use.
-    implementation("io.github.neephi:iam-risk-redis:0.3.1")
-    implementation("io.github.neephi:iam-risk-ai:0.3.1")
-    // Upcoming optional storage adapters after SDK 0.3.2 is published:
-    // implementation("io.github.neephi:iam-risk-jdbc:0.3.2")
-    // implementation("io.github.neephi:iam-risk-mongodb:0.3.2")
-    // implementation("io.github.neephi:iam-risk-elasticsearch:0.3.2")
-    // implementation("io.github.neephi:iam-risk-opensearch:0.3.2")
-    // implementation("io.github.neephi:iam-risk-lucene:0.3.2")
+    implementation("io.github.neephi:iam-risk-redis:0.3.2")
+    implementation("io.github.neephi:iam-risk-ai:0.3.2")
+    implementation("io.github.neephi:iam-risk-spring-webflux:0.3.2")
+    implementation("io.github.neephi:iam-risk-spring-integration:0.3.2")
+    implementation("io.github.neephi:iam-risk-grpc:0.3.2")
+    implementation("io.github.neephi:iam-risk-kafka:0.3.2")
+    implementation("io.github.neephi:iam-risk-rabbitmq:0.3.2")
+    implementation("io.github.neephi:iam-risk-jdbc:0.3.2")
+    implementation("io.github.neephi:iam-risk-mongodb:0.3.2")
+    implementation("io.github.neephi:iam-risk-elasticsearch:0.3.2")
+    implementation("io.github.neephi:iam-risk-opensearch:0.3.2")
+    implementation("io.github.neephi:iam-risk-lucene:0.3.2")
 }
 ```
 
-The upcoming transport artifacts are `iam-risk-spring-webflux`, `iam-risk-spring-integration`, `iam-risk-grpc`, `iam-risk-kafka`, and `iam-risk-rabbitmq`; the upcoming persistence artifacts are `iam-risk-jdbc`, `iam-risk-mongodb`, `iam-risk-elasticsearch`, `iam-risk-opensearch`, and `iam-risk-lucene`. All are `0.3.2-SNAPSHOT` in source and cannot yet be resolved from Maven Central. Individual dependency and setup examples are in the [usage index](USAGE.md).
+The `0.3.2` release includes the transport artifacts `iam-risk-spring-webflux`, `iam-risk-spring-integration`, `iam-risk-grpc`, `iam-risk-kafka`, and `iam-risk-rabbitmq`, plus the `iam-risk-jdbc`, `iam-risk-mongodb`, `iam-risk-elasticsearch`, `iam-risk-opensearch`, and `iam-risk-lucene` stores. Individual dependency and setup examples are in the [usage index](USAGE.md).
 
 ## Combining transports, stores, and AI advice
 
@@ -60,7 +64,7 @@ The [usage index](USAGE.md#composition-examples-transport--store--ai) includes e
 
 The repository's Spring sample wires each store as a conditional bean in the isolated `storage-demo` profile. Its [backend Compose file](../compose.stores.yaml) starts only the chosen external service; SQLite and Lucene run embedded. See the [sample's storage instructions](../README.md#selectable-velocity-store-examples). Those examples exercise adapter storage semantics and do not claim that the sample's separate live Redis authorization pipeline automatically consumes Kafka, TCP, or MongoDB events.
 
-For Maven, add the same coordinates as dependencies in `pom.xml`; Maven Central is already a default repository. The SDK requires Java 25. The `0.3.1` API uses Java packages under `io.github.neephi.iamrisk.*` and includes route- and method-level step-up plus explicit remediation handlers. See [USAGE.md](USAGE.md) for copyable Java and Spring examples. This guide is for consuming the artifacts; it does not describe the SDK release process.
+For Maven, add the same coordinates as dependencies in `pom.xml`; Maven Central is already a default repository. The SDK requires Java 25. The `0.3.2` API uses Java packages under `io.github.neephi.iamrisk.*` and includes route- and method-level step-up, transport adapters, storage adapters, and explicit remediation handlers. See [USAGE.md](USAGE.md) for copyable Java and Spring examples. This guide is for consuming the artifacts; it does not describe the SDK release process.
 
 ## Plain Java usage
 
@@ -72,7 +76,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.neephi:iam-risk-core:0.3.1")
+    implementation("io.github.neephi:iam-risk-core:0.3.2")
 }
 ```
 
@@ -101,7 +105,7 @@ The Java agent detects credential stuffing, impossible travel/new network plus d
 
 These are recommendations in a deterministic plan, not automatic IAM changes. See [the core usage guide](USAGE-CORE.md#evaluate-risk-signals) for the signal cutoffs and [the Spring usage guide](USAGE-SPRING.md#attach-risk-aware-authorization-to-selected-routes) for what the published authorization manager enforces.
 
-In SDK `0.3.1`, `RiskRemediationExecutor` can explicitly invoke application-provided handlers for planned actions. It is not called by the authorization manager or security filter chain; see the [remediation handler example](USAGE-CORE.md#use-the-remediation-plan) and invoke it only from a trusted application workflow.
+In SDK `0.3.2`, `RiskRemediationExecutor` can explicitly invoke application-provided handlers for planned actions. It is not called by the authorization manager or security filter chain; see the [remediation handler example](USAGE-CORE.md#use-the-remediation-plan) and invoke it only from a trusted application workflow.
 
 ## Spring Boot and Spring Security
 
@@ -109,7 +113,7 @@ Add the starter and provide both application-specific extension beans. The start
 
 ```kotlin
 dependencies {
-    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.1")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.2")
 }
 ```
 

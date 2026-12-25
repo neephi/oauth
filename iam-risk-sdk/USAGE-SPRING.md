@@ -1,6 +1,6 @@
 # Spring Boot and Spring Security usage
 
-This guide covers the published `iam-risk-spring-boot-starter:0.3.1`. It exports security components but does not silently apply them to every route. The consuming application owns JWT validation, tenant resolution, signal collection, and route policy.
+This guide covers the published `iam-risk-spring-boot-starter:0.3.2`. It exports security components but does not silently apply them to every route. The consuming application owns JWT validation, tenant resolution, signal collection, and route policy.
 
 ## Dependencies and configuration
 
@@ -12,7 +12,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.1")
+    implementation("io.github.neephi:iam-risk-spring-boot-starter:0.3.2")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
 }
 ```
@@ -128,4 +128,4 @@ The starter auto-configures the `RiskRemediationPlanner` and `RiskRemediationExe
 
 ## Other transports
 
-Synchronous non-Servlet, WebFlux, WebSocket, TCP, gRPC, Kafka, and RabbitMQ step-up additions are source-only in `0.3.2-SNAPSHOT`. Use the guides for [WebFlux](USAGE-WEBFLUX.md), [TCP](USAGE-TCP.md), [gRPC](USAGE-GRPC.md), [Kafka](USAGE-KAFKA.md), and [RabbitMQ](USAGE-RABBITMQ.md) after the matching release is published.
+Synchronous non-Servlet, WebFlux, WebSocket, TCP, gRPC, Kafka, and RabbitMQ step-up integrations are included in `0.3.2`. Use the guides for [WebFlux](USAGE-WEBFLUX.md), [TCP](USAGE-TCP.md), [gRPC](USAGE-GRPC.md), [Kafka](USAGE-KAFKA.md), and [RabbitMQ](USAGE-RABBITMQ.md).

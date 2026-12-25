@@ -1,12 +1,12 @@
 # Redis velocity-store usage
 
-`iam-risk-redis:0.3.1` is an optional Spring Data Redis adapter for HMAC-pseudonymized, tenant-scoped velocity keys. It supplies event idempotency and Lua-backed sliding-window operations; it does not collect events or map them into risk signals automatically.
+`iam-risk-redis:0.3.2` is an optional Spring Data Redis adapter for HMAC-pseudonymized, tenant-scoped velocity keys. It supplies event idempotency and Lua-backed sliding-window operations; it does not collect events or map them into risk signals automatically.
 
 ## Dependencies and secret configuration
 
 ```kotlin
 dependencies {
-    implementation("io.github.neephi:iam-risk-redis:0.3.1")
+    implementation("io.github.neephi:iam-risk-redis:0.3.2")
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
 }
 ```

@@ -1,6 +1,6 @@
 # WebFlux and reactive WebSocket usage
 
-`iam-risk-spring-webflux` adds reactive route authorization, `@RequireStepUp` support for `Mono`/`Flux` methods, and guards for selected inbound reactive WebSocket messages. It is currently `0.3.2-SNAPSHOT` source and cannot yet be resolved from Maven Central. Use these coordinates only after `0.3.2` is published.
+`iam-risk-spring-webflux` adds reactive route authorization, `@RequireStepUp` support for `Mono`/`Flux` methods, and guards for selected inbound reactive WebSocket messages. It is available in release `0.3.2`.
 
 ## Dependencies
 

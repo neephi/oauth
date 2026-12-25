@@ -1,12 +1,12 @@
 # AI advisory usage
 
-`iam-risk-ai:0.3.1` provides an OpenAI-compatible Chat Completions client. It is a client library, not a Spring filter, auto-configured bean, risk detector, or authorization provider. It sends `RiskSignals` plus a deterministic `RiskDecision` and returns bounded advisory text.
+`iam-risk-ai:0.3.2` provides an OpenAI-compatible Chat Completions client. It is a client library, not a Spring filter, auto-configured bean, risk detector, or authorization provider. It sends `RiskSignals` plus a deterministic `RiskDecision` and returns bounded advisory text.
 
 ## Dependency and configuration
 
 ```kotlin
 dependencies {
-    implementation("io.github.neephi:iam-risk-ai:0.3.1")
+    implementation("io.github.neephi:iam-risk-ai:0.3.2")
 }
 ```
 

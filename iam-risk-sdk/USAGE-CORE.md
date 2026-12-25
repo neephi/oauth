@@ -4,7 +4,7 @@
 
 ## Dependency
 
-The published artifact is `0.3.1` and requires Java 25.
+The published artifact is `0.3.2` and requires Java 25.
 
 ```kotlin
 repositories {
@@ -12,7 +12,7 @@ repositories {
 }
 
 dependencies {
-    implementation("io.github.neephi:iam-risk-core:0.3.1")
+    implementation("io.github.neephi:iam-risk-core:0.3.2")
 }
 ```
 
@@ -20,7 +20,7 @@ dependencies {
 <dependency>
     <groupId>io.github.neephi</groupId>
     <artifactId>iam-risk-core</artifactId>
-    <version>0.3.1</version>
+    <version>0.3.2</version>
 </dependency>
 ```
 
@@ -63,7 +63,7 @@ By default, the overall decision sets `stepUpRequired` when its highest finding 
 
 ## Use the remediation plan
 
-`RiskRemediationPlanner` describes application controls. It does not execute them. In `0.3.1`, applications can explicitly invoke `RiskRemediationExecutor` with their own handlers from a trusted workflow.
+`RiskRemediationPlanner` describes application controls. It does not execute them. In `0.3.2`, applications can explicitly invoke `RiskRemediationExecutor` with their own handlers from a trusted workflow.
 
 ```java
 import io.github.neephi.iamrisk.core.RiskRemediationHandler;
