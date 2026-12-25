@@ -24,7 +24,7 @@ class OpenSearchVelocityStoreIntegrationTest {
             .withExposedPorts(9200)
             .withEnv("discovery.type", "single-node")
             .withEnv("DISABLE_INSTALL_DEMO_CONFIG", "true")
-            .withEnv("plugins.security.disabled", "true")
+            .withEnv("DISABLE_SECURITY_PLUGIN", "true")
             .withEnv("OPENSEARCH_JAVA_OPTS", "-Xms512m -Xmx512m")
             .waitingFor(Wait.forHttp("/").forPort(9200).forStatusCode(200))
             .withStartupTimeout(Duration.ofMinutes(3));

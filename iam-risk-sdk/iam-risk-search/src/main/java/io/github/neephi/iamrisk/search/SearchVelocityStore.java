@@ -157,7 +157,7 @@ public class SearchVelocityStore implements RiskVelocityStore {
                 "source", "if (ctx._source.last_seen < params.last_seen) { ctx._source.last_seen = params.last_seen; } "
                         + "if (ctx._source.expires_at < params.expires_at) { ctx._source.expires_at = params.expires_at; }",
                 "params", Map.of("last_seen", event.occurredAtEpochMillis(), "expires_at", expiresAt));
-        send("POST", membersIndex + "/_update/" + memberId,
+        send("POST", membersIndex + "/_update/" + memberId + "?refresh=wait_for",
                 Map.of("scripted_upsert", true, "script", script, "upsert", upsert), 200, 201);
     }
 

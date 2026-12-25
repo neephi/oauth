@@ -11,6 +11,7 @@ Notable changes to this project are documented here.
 - Added concrete SDK composition guidance for Kafka/Redis/AI, Kafka/MongoDB/AI, RabbitMQ/PostgreSQL/AI, TCP/Redis/AI, and gRPC/reactive/search/AI, keeping model advice separate from authorization.
 - Included the IAM Risk SDK composite build and storage adapters in the non-root application Docker build; bumped the sample application and Helm chart to `2.1.4`.
 - Added hosted Helm chart linting and a sequential Compose backend matrix to CI; the local machine does not start the new database services as part of this change.
+- Made Elasticsearch/OpenSearch velocity updates wait for index refresh before returning a feature count, and aligned the OpenSearch Testcontainers security settings with its Compose service.
 - Added a provider-neutral `RiskVelocityStore` contract and optional JDBC, MongoDB, Elasticsearch, OpenSearch, and Lucene adapters for idempotent tenant-scoped velocity events and distinct-member windows.
 - Added JDBC integration coverage for SQLite plus Testcontainers coverage for MySQL, PostgreSQL, MongoDB, Elasticsearch, and OpenSearch; embedded backends run in-process.
 - Added dedicated Maven Central consumer guides for the new storage modules and linked them from the SDK usage index and module catalog.
