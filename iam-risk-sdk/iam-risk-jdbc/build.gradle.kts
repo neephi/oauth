@@ -41,4 +41,6 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
     testImplementation("org.testcontainers:testcontainers-mysql:2.0.5")
     testImplementation("org.testcontainers:testcontainers-postgresql:2.0.5")
+    testRuntimeOnly("com.mysql:mysql-connector-j")
+    testRuntimeOnly("org.postgresql:postgresql")
 }
