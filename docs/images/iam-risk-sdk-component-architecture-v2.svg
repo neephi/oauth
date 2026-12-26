@@ -35,21 +35,25 @@
   <text class="title" x="48" y="54">IAM Risk SDK — component architecture</text>
   <text class="subtitle" x="50" y="83">The application coordinates trusted identity, signals, selected integrations, and deterministic enforcement.</text>
 
-  <!-- Connectors stay in gutters between cards; labels have a white halo for contrast. -->
+  <!-- Paint group surfaces and borders before connectors so crossing flows remain visible. -->
+  <rect x="350" y="250" width="900" height="510" rx="14" fill="#f7faf9" stroke="#145451" stroke-width="2.5"/>
+  <rect x="1330" y="350" width="220" height="200" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="1.5" stroke-dasharray="8 6"/>
+
+  <!-- Connectors are visible over group surfaces, but stay out of component cards. -->
   <path class="flow" d="M290 157 H350"/>
   <path d="M350 191 H290" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
-  <path class="flow" d="M170 220 V252 H560 V280"/>
-  <path class="flow" d="M730 335 H800"/>
-  <path class="flow" d="M1000 390 V435 H570 V475"/>
-  <path class="flow" d="M750 530 H800"/>
-  <path d="M1170 475 V435 H1150 V390" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
-  <path class="optional-flow" d="M300 393 H330 V415 H780 V410 H900 V390"/>
-  <path class="optional-flow" d="M300 765 H330 V530 H390"/>
-  <path class="advisory-flow" d="M880 600 V614 H650 V630"/>
-  <path class="advisory-flow" d="M570 710 V800 H1280 V510 H1330"/>
-  <path class="advisory-flow" d="M1445 555 V600"/>
-  <path class="optional-flow" d="M1000 710 V835 H610 V910"/>
-  <path d="M830 934 H740" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
+  <path class="flow" d="M170 220 V245 H320 V365 H382"/>
+  <path class="flow" d="M730 370 H790"/>
+  <path class="flow" d="M1000 425 V455 H570 V465"/>
+  <path class="flow" d="M750 530 H790"/>
+  <path d="M1170 475 V455 H1150 V435" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path class="optional-flow" d="M300 393 H330 V445 H850 V435"/>
+  <path class="optional-flow" d="M300 765 H330 V530 H380"/>
+  <path class="advisory-flow" d="M880 600 V614 H650 V622"/>
+  <path class="advisory-flow" d="M390 670 H320 V100 H1280 V167 H1320"/>
+  <path class="advisory-flow" d="M1440 220 V240"/>
+  <path class="optional-flow" d="M1200 670 H1280 V417 H1340"/>
+  <path d="M1440 465 V455" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
 
   <!-- Client and OIDC provider -->
   <rect x="50" y="115" width="240" height="105" rx="10" fill="#f5f7f6" stroke="#b9c7c7" stroke-width="2"/>
@@ -60,7 +64,7 @@
   <text class="body" x="510" y="180" text-anchor="middle">Keycloak in the sample; not required</text>
   <text class="connector-label" x="320" y="147" text-anchor="middle">sign in</text>
   <text class="connector-label" x="320" y="210" text-anchor="middle">signed token</text>
-  <text class="connector-label" x="360" y="246">authenticated request</text>
+  <text class="connector-label" x="245" y="240" text-anchor="middle">authenticated request</text>
 
   <!-- Optional message brokers -->
   <rect x="40" y="300" width="260" height="190" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="2" stroke-dasharray="8 6"/>
@@ -92,19 +96,18 @@
   <text class="small" x="229" y="807" text-anchor="middle" font-weight="700">Lucene</text>
   <text class="small" x="229" y="827" text-anchor="middle">embedded</text>
 
-  <!-- Consuming application boundary -->
-  <rect x="350" y="250" width="900" height="510" rx="14" fill="#f7faf9" stroke="#145451" stroke-width="2.5"/>
+  <!-- Consuming application title and components -->
   <text class="group-title" x="380" y="278">Spring Boot consuming application</text>
 
-  <rect x="390" y="280" width="340" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
-  <text class="card-title" x="560" y="318" text-anchor="middle">Spring Security</text>
-  <text class="body" x="560" y="345" text-anchor="middle">Validate JWT with issuer keys</text>
-  <text class="body" x="560" y="368" text-anchor="middle">Map trusted identity claims</text>
+  <rect x="390" y="315" width="340" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="560" y="353" text-anchor="middle">Spring Security</text>
+  <text class="body" x="560" y="380" text-anchor="middle">Validate JWT with issuer keys</text>
+  <text class="body" x="560" y="403" text-anchor="middle">Map trusted identity claims</text>
 
-  <rect x="800" y="280" width="400" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
-  <text class="card-title" x="1000" y="318" text-anchor="middle">SDK transport adapters</text>
-  <text class="body" x="1000" y="346" text-anchor="middle">HTTP · WebFlux/WebSocket · TCP · gRPC</text>
-  <text class="body" x="1000" y="368" text-anchor="middle">Kafka · RabbitMQ</text>
+  <rect x="800" y="315" width="400" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="1000" y="353" text-anchor="middle">SDK transport adapters</text>
+  <text class="body" x="1000" y="381" text-anchor="middle">HTTP · WebFlux/WebSocket · TCP · gRPC</text>
+  <text class="body" x="1000" y="403" text-anchor="middle">Kafka · RabbitMQ</text>
 
   <rect x="390" y="475" width="360" height="125" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
   <text class="card-title" x="570" y="512" text-anchor="middle">Trusted context and feature mapping</text>
@@ -125,25 +128,22 @@
   <text class="small" x="1000" y="686" text-anchor="middle">Observability only; not part of authorization</text>
 
   <!-- External advisory services -->
-  <rect x="1330" y="450" width="220" height="105" rx="10" fill="#fffaf0" stroke="#c3a45a" stroke-width="2" stroke-dasharray="8 6"/>
-  <text class="gold-title" x="1440" y="484" text-anchor="middle">AI provider</text>
-  <text class="body" x="1440" y="510" text-anchor="middle">OpenAI-compatible endpoint</text>
-  <text class="small" x="1440" y="534" text-anchor="middle">Advisory text only</text>
+  <rect x="1330" y="115" width="220" height="105" rx="10" fill="#fffaf0" stroke="#c3a45a" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="gold-title" x="1440" y="149" text-anchor="middle">AI provider</text>
+  <text class="body" x="1440" y="175" text-anchor="middle">OpenAI-compatible endpoint</text>
+  <text class="small" x="1440" y="199" text-anchor="middle">Advisory text only</text>
   <text class="connector-label" x="765" y="610" text-anchor="middle">minimized findings</text>
-  <text class="connector-label" x="1210" y="790" text-anchor="middle">optional advice</text>
-  <rect x="1330" y="600" width="220" height="70" rx="9" fill="#ffffff" stroke="#c3a45a" stroke-width="1.5"/>
-  <text class="body" x="1440" y="630" text-anchor="middle" font-weight="700">Operator workflow</text>
-  <text class="small" x="1440" y="652" text-anchor="middle">Review recommendations</text>
+  <rect x="1330" y="250" width="220" height="70" rx="9" fill="#ffffff" stroke="#c3a45a" stroke-width="1.5"/>
+  <text class="body" x="1440" y="280" text-anchor="middle" font-weight="700">Operator workflow</text>
+  <text class="small" x="1440" y="302" text-anchor="middle">Review recommendations</text>
 
-  <!-- Observability -->
-  <rect x="390" y="860" width="810" height="110" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="1.5" stroke-dasharray="8 6"/>
-  <text class="optional-title" x="415" y="891">Observability</text>
-  <rect x="480" y="900" width="260" height="42" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
-  <text class="body" x="610" y="927" text-anchor="middle" font-weight="700">Prometheus</text>
-  <rect x="830" y="900" width="260" height="42" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
-  <text class="body" x="960" y="927" text-anchor="middle" font-weight="700">Grafana dashboard</text>
-  <text class="connector-label" x="805" y="829" text-anchor="middle">metrics scrape</text>
-  <text class="connector-label" x="785" y="961" text-anchor="middle">Grafana queries Prometheus</text>
+  <!-- Observability is grouped below the AI workflow, with a separate scrape/query lane. -->
+  <text class="optional-title" x="1350" y="378">Observability</text>
+  <rect x="1350" y="390" width="180" height="55" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
+  <text class="body" x="1440" y="423" text-anchor="middle" font-weight="700">Prometheus</text>
+  <rect x="1350" y="465" width="180" height="55" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
+  <text class="body" x="1440" y="489" text-anchor="middle" font-weight="700">Grafana dashboard</text>
+  <text class="small" x="1440" y="507" text-anchor="middle">Queries Prometheus</text>
 
   <text class="small" x="48" y="1020">Solid green arrows: application request and policy flow. Dashed connectors: optional integrations.</text>
   <text class="small" x="48" y="1043">The application owns trusted event collection, feature mapping, configuration, and transport-specific handling.</text>
