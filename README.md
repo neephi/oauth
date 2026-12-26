@@ -161,7 +161,7 @@ The imported Keycloak realm configures the `iam-browser-step-up` flow with `basi
 
 This high-level component diagram shows the application boundary and the optional integrations. The storage adapters are alternatives; they are not all started or connected at once. AI is advisory and does not participate in authorization.
 
-![IAM Risk SDK component architecture](docs/images/iam-risk-sdk-component-architecture.svg)
+![IAM Risk SDK component architecture](docs/images/iam-risk-sdk-component-architecture-v2.svg)
 
 The following diagram shows the live sample’s connected flow. Keycloak validates identity, Redis stores telemetry-derived velocity features, Java policy controls access, and the configured AI provider is used only for the separate advisory response.
 
