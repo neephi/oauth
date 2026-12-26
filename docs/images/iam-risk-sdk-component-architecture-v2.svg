@@ -11,9 +11,6 @@
     <marker id="arrow-gold" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
       <path d="M0 0 L10 4 L0 8 Z" fill="#9a7627"/>
     </marker>
-    <marker id="arrow-start" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto">
-      <path d="M10 0 L0 4 L10 8 Z" fill="#718087"/>
-    </marker>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #202b33; }
       .title { font-size: 30px; font-weight: 700; }
@@ -36,24 +33,24 @@
   <text class="subtitle" x="50" y="83">The application coordinates trusted identity, signals, selected integrations, and deterministic enforcement.</text>
 
   <!-- Paint group surfaces and borders before connectors so crossing flows remain visible. -->
-  <rect x="350" y="250" width="900" height="510" rx="14" fill="#f7faf9" stroke="#145451" stroke-width="2.5"/>
-  <rect x="1330" y="350" width="220" height="200" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <rect x="350" y="250" width="900" height="620" rx="14" fill="#f7faf9" stroke="#145451" stroke-width="2.5"/>
+  <rect x="1330" y="350" width="260" height="465" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="1.5" stroke-dasharray="8 6"/>
 
-  <!-- Connectors are visible over group surfaces, but stay out of component cards. -->
+  <!-- Connectors stay in gutters and terminate just outside each destination card. -->
   <path class="flow" d="M290 157 H350"/>
   <path d="M350 191 H290" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
-  <path class="flow" d="M170 220 V245 H320 V365 H382"/>
-  <path class="flow" d="M730 370 H790"/>
-  <path class="flow" d="M1000 425 V455 H570 V465"/>
-  <path class="flow" d="M750 530 H790"/>
-  <path d="M1170 475 V455 H1150 V435" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
-  <path class="optional-flow" d="M300 393 H330 V445 H850 V435"/>
-  <path class="optional-flow" d="M300 765 H330 V530 H380"/>
-  <path class="advisory-flow" d="M880 600 V614 H650 V622"/>
-  <path class="advisory-flow" d="M390 670 H320 V100 H1280 V167 H1320"/>
-  <path class="advisory-flow" d="M1440 220 V240"/>
-  <path class="optional-flow" d="M1200 670 H1280 V417 H1340"/>
-  <path d="M1440 465 V455" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
+  <path class="flow" d="M170 220 V245 H320 V385 H386"/>
+  <path class="flow" d="M730 385 H796"/>
+  <path class="flow" d="M1000 440 V495 H515 V531"/>
+  <path class="flow" d="M640 597 H676"/>
+  <path class="flow" d="M930 597 H966"/>
+  <path class="optional-flow" d="M300 393 H340 V295 H1000 V334"/>
+  <path class="optional-flow" d="M300 765 H330 V597 H386"/>
+  <path class="advisory-flow" d="M805 660 V705 H570 V746"/>
+  <path class="advisory-flow" d="M750 790 H775 V900 H1320 V662 H1348"/>
+  <path class="advisory-flow" d="M1470 715 V741"/>
+  <path class="optional-flow" d="M1200 790 H1280 V417 H1346"/>
+  <path d="M1440 475 V449" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
 
   <!-- Client and OIDC provider -->
   <rect x="50" y="115" width="240" height="105" rx="10" fill="#f5f7f6" stroke="#b9c7c7" stroke-width="2"/>
@@ -61,7 +58,8 @@
   <text class="body" x="170" y="180" text-anchor="middle">User or workload</text>
   <rect x="350" y="115" width="320" height="105" rx="10" fill="#ffffff" stroke="#145451" stroke-width="2"/>
   <text class="card-title" x="510" y="153" text-anchor="middle">OIDC provider</text>
-  <text class="body" x="510" y="180" text-anchor="middle">Keycloak in the sample; not required</text>
+  <text class="body" x="510" y="178" text-anchor="middle">Issues signed tokens and issuer keys</text>
+  <text class="small" x="510" y="201" text-anchor="middle">Keycloak in the sample; not required</text>
   <text class="connector-label" x="320" y="147" text-anchor="middle">sign in</text>
   <text class="connector-label" x="320" y="210" text-anchor="middle">signed token</text>
   <text class="connector-label" x="245" y="240" text-anchor="middle">authenticated request</text>
@@ -75,6 +73,9 @@
   <text class="body" x="229" y="390" text-anchor="middle" font-weight="700">RabbitMQ</text>
   <text class="small" x="170" y="450" text-anchor="middle">Records/messages enter through</text>
   <text class="small" x="170" y="469" text-anchor="middle">the matching transport adapter</text>
+  <text class="connector-label" x="850" y="290" text-anchor="middle">broker record / message</text>
+  <text class="connector-label" x="760" y="444" text-anchor="middle">request context</text>
+  <text class="connector-label" x="1165" y="485" text-anchor="middle" transform="rotate(-90 1165 485)">policy response</text>
 
   <!-- Optional store choices -->
   <rect x="40" y="580" width="260" height="320" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="2" stroke-dasharray="8 6"/>
@@ -95,55 +96,67 @@
   <rect x="178" y="782" width="102" height="66" rx="7" fill="#ffffff" stroke="#cbd5d5"/>
   <text class="small" x="229" y="807" text-anchor="middle" font-weight="700">Lucene</text>
   <text class="small" x="229" y="827" text-anchor="middle">embedded</text>
+  <text class="connector-label" x="340" y="680" text-anchor="middle" transform="rotate(-90 340 680)">selected store features</text>
 
   <!-- Consuming application title and components -->
   <text class="group-title" x="380" y="278">Spring Boot consuming application</text>
 
-  <rect x="390" y="315" width="340" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
-  <text class="card-title" x="560" y="353" text-anchor="middle">Spring Security</text>
-  <text class="body" x="560" y="380" text-anchor="middle">Validate JWT with issuer keys</text>
-  <text class="body" x="560" y="403" text-anchor="middle">Map trusted identity claims</text>
+  <rect x="390" y="330" width="340" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="560" y="368" text-anchor="middle">Spring Security</text>
+  <text class="body" x="560" y="395" text-anchor="middle">Validate JWT with issuer keys</text>
+  <text class="body" x="560" y="418" text-anchor="middle">Map trusted identity claims</text>
 
-  <rect x="800" y="315" width="400" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
-  <text class="card-title" x="1000" y="353" text-anchor="middle">SDK transport adapters</text>
-  <text class="body" x="1000" y="381" text-anchor="middle">HTTP · WebFlux/WebSocket · TCP · gRPC</text>
-  <text class="body" x="1000" y="403" text-anchor="middle">Kafka · RabbitMQ</text>
+  <rect x="800" y="330" width="400" height="110" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="1000" y="368" text-anchor="middle">SDK transport adapters</text>
+  <text class="body" x="1000" y="396" text-anchor="middle">HTTP · WebFlux/WebSocket · TCP · gRPC</text>
+  <text class="body" x="1000" y="418" text-anchor="middle">Kafka · RabbitMQ</text>
 
-  <rect x="390" y="475" width="360" height="125" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
-  <text class="card-title" x="570" y="512" text-anchor="middle">Trusted context and feature mapping</text>
-  <text class="body" x="570" y="540" text-anchor="middle">Tenant · subject · assurance · event</text>
-  <text class="small" x="570" y="565" text-anchor="middle">Application maps verified events and store data</text>
+  <rect x="390" y="535" width="250" height="125" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="515" y="572" text-anchor="middle">Trusted context</text>
+  <text class="body" x="515" y="600" text-anchor="middle">Tenant · subject · assurance</text>
+  <text class="small" x="515" y="625" text-anchor="middle">Map verified events and features</text>
 
-  <rect x="800" y="475" width="400" height="125" rx="9" fill="#e9f3f1" stroke="#145451" stroke-width="2"/>
-  <text class="card-title" x="1000" y="512" text-anchor="middle" fill="#145451">Deterministic SDK core and policy</text>
-  <text class="body" x="1000" y="540" text-anchor="middle">Risk findings → allow / deny / require step-up</text>
-  <text class="small" x="1000" y="565" text-anchor="middle">AI output cannot override this decision</text>
+  <rect x="680" y="535" width="250" height="125" rx="9" fill="#e9f3f1" stroke="#145451" stroke-width="2"/>
+  <text class="card-title" x="805" y="572" text-anchor="middle" fill="#145451">Deterministic SDK core</text>
+  <text class="body" x="805" y="600" text-anchor="middle">Risk signals → findings and score</text>
+  <text class="small" x="805" y="625" text-anchor="middle">Produces step-up decision input</text>
 
-  <rect x="390" y="630" width="360" height="80" rx="9" fill="#fffaf0" stroke="#c3a45a" stroke-width="1.5"/>
-  <text class="gold-title" x="570" y="662" text-anchor="middle">Optional AI advisor</text>
-  <text class="small" x="570" y="686" text-anchor="middle">Minimized findings → advice only</text>
+  <rect x="970" y="535" width="250" height="125" rx="9" fill="#ffffff" stroke="#145451" stroke-width="1.5"/>
+  <text class="card-title" x="1095" y="572" text-anchor="middle">Application policy</text>
+  <text class="body" x="1095" y="600" text-anchor="middle">Allow · deny · require step-up</text>
+  <text class="small" x="1095" y="625" text-anchor="middle">Enforces the decision</text>
 
-  <rect x="800" y="630" width="400" height="80" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
-  <text class="card-title" x="1000" y="662" text-anchor="middle">Actuator metrics endpoint</text>
-  <text class="small" x="1000" y="686" text-anchor="middle">Observability only; not part of authorization</text>
+  <rect x="390" y="750" width="360" height="80" rx="9" fill="#fffaf0" stroke="#c3a45a" stroke-width="1.5"/>
+  <text class="gold-title" x="570" y="782" text-anchor="middle">Optional AI advisor</text>
+  <text class="small" x="570" y="806" text-anchor="middle">Minimized findings → advice only</text>
 
-  <!-- External advisory services -->
-  <rect x="1330" y="115" width="220" height="105" rx="10" fill="#fffaf0" stroke="#c3a45a" stroke-width="2" stroke-dasharray="8 6"/>
-  <text class="gold-title" x="1440" y="149" text-anchor="middle">AI provider</text>
-  <text class="body" x="1440" y="175" text-anchor="middle">OpenAI-compatible endpoint</text>
-  <text class="small" x="1440" y="199" text-anchor="middle">Advisory text only</text>
-  <text class="connector-label" x="765" y="610" text-anchor="middle">minimized findings</text>
-  <rect x="1330" y="250" width="220" height="70" rx="9" fill="#ffffff" stroke="#c3a45a" stroke-width="1.5"/>
-  <text class="body" x="1440" y="280" text-anchor="middle" font-weight="700">Operator workflow</text>
-  <text class="small" x="1440" y="302" text-anchor="middle">Review recommendations</text>
+  <rect x="800" y="750" width="400" height="80" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="1000" y="782" text-anchor="middle">Actuator metrics endpoint</text>
+  <text class="small" x="1000" y="806" text-anchor="middle">Observability only; not part of authorization</text>
 
-  <!-- Observability is grouped below the AI workflow, with a separate scrape/query lane. -->
+  <!-- Observability sits above the optional AI provider and operator workflow. -->
   <text class="optional-title" x="1350" y="378">Observability</text>
   <rect x="1350" y="390" width="180" height="55" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
   <text class="body" x="1440" y="423" text-anchor="middle" font-weight="700">Prometheus</text>
-  <rect x="1350" y="465" width="180" height="55" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
-  <text class="body" x="1440" y="489" text-anchor="middle" font-weight="700">Grafana dashboard</text>
-  <text class="small" x="1440" y="507" text-anchor="middle">Queries Prometheus</text>
+  <rect x="1350" y="475" width="180" height="55" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
+  <text class="body" x="1440" y="499" text-anchor="middle" font-weight="700">Grafana dashboard</text>
+  <text class="small" x="1440" y="518" text-anchor="middle">Queries Prometheus</text>
+  <text class="connector-label" x="1480" y="463" text-anchor="middle">query</text>
+  <text class="connector-label" x="1292" y="417" text-anchor="middle" transform="rotate(-90 1292 417)">metrics scrape</text>
+
+  <!-- Advisory services are intentionally below Observability. -->
+  <rect x="1360" y="610" width="220" height="105" rx="10" fill="#fffaf0" stroke="#c3a45a" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="gold-title" x="1470" y="644" text-anchor="middle">AI provider</text>
+  <text class="body" x="1470" y="670" text-anchor="middle">OpenAI-compatible endpoint</text>
+  <text class="small" x="1470" y="694" text-anchor="middle">Advisory text only</text>
+  <text class="connector-label" x="680" y="696" text-anchor="middle">minimized findings</text>
+  <text class="connector-label" x="1015" y="890" text-anchor="middle">optional advisory request</text>
+  <rect x="1360" y="745" width="220" height="70" rx="9" fill="#ffffff" stroke="#c3a45a" stroke-width="1.5"/>
+  <text class="body" x="1470" y="775" text-anchor="middle" font-weight="700">Operator workflow</text>
+  <text class="small" x="1470" y="797" text-anchor="middle">Review recommendations</text>
+
+  <!-- One upward policy response returns to the transport adapter. -->
+  <path class="flow" d="M1095 535 V485 H1145 V444"/>
 
   <text class="small" x="48" y="1020">Solid green arrows: application request and policy flow. Dashed connectors: optional integrations.</text>
   <text class="small" x="48" y="1043">The application owns trusted event collection, feature mapping, configuration, and transport-specific handling.</text>
