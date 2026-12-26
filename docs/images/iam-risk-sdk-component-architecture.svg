@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1050" role="img" aria-labelledby="title description">
+  <title id="title">IAM Risk SDK component architecture</title>
+  <desc id="description">A client authenticates through an OIDC provider and calls a Spring Boot application. The application validates identity, resolves trusted context, maps events and features, and uses deterministic policy to allow, deny, or require step-up. Optional message brokers and storage adapters connect through application-selected integrations. AI is advisory only. Prometheus and Grafana provide observability.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0 0 L10 4 L0 8 Z" fill="#145451"/>
+    </marker>
+    <marker id="arrow-muted" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0 0 L10 4 L0 8 Z" fill="#718087"/>
+    </marker>
+    <marker id="arrow-gold" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0 0 L10 4 L0 8 Z" fill="#9a7627"/>
+    </marker>
+    <marker id="arrow-start" markerWidth="10" markerHeight="8" refX="1" refY="4" orient="auto">
+      <path d="M10 0 L0 4 L10 8 Z" fill="#718087"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #202b33; }
+      .title { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 16px; fill: #58666e; }
+      .group-title { font-size: 20px; font-weight: 700; fill: #145451; }
+      .card-title { font-size: 17px; font-weight: 700; }
+      .body { font-size: 14px; fill: #58666e; }
+      .small { font-size: 12px; fill: #58666e; }
+      .label { font-size: 12px; font-weight: 700; fill: #58666e; }
+      .optional-title { font-size: 16px; font-weight: 700; fill: #52646a; }
+      .gold-title { font-size: 16px; font-weight: 700; fill: #765b1d; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1050" fill="#ffffff"/>
+  <text class="title" x="48" y="54">IAM Risk SDK — component architecture</text>
+  <text class="subtitle" x="50" y="83">The application coordinates identity, trusted signals, selected integrations, and deterministic enforcement.</text>
+
+  <!-- Connectors are drawn first so component cards remain legible above them. -->
+  <path d="M310 163 H390" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M390 197 H310" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
+  <path d="M185 220 V250 H320 V375 H390" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M1010 330 V235 H185 V220" fill="none" stroke="#145451" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M665 375 H735" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M1000 420 V455 H570 V485" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M750 537 H820" fill="none" stroke="#145451" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M1035 485 V455 H1160 V420" fill="none" stroke="#718087" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow-muted)"/>
+  <path d="M305 477 H330 V450 H735 V375" fill="none" stroke="#718087" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow-muted)"/>
+  <path d="M390 537 H330 V770 H305" fill="none" stroke="#718087" stroke-width="2" stroke-dasharray="7 6" marker-start="url(#arrow-start)" marker-end="url(#arrow-muted)"/>
+  <path d="M1260 537 H1360" fill="none" stroke="#9a7627" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#arrow-gold)"/>
+  <path d="M1460 555 V590" fill="none" stroke="#9a7627" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow-gold)"/>
+  <path d="M1160 700 V820 H610 V890" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
+  <path d="M850 914 H740" fill="none" stroke="#718087" stroke-width="2" marker-end="url(#arrow-muted)"/>
+
+  <!-- Actors and OIDC provider -->
+  <rect x="60" y="120" width="250" height="100" rx="10" fill="#f5f7f6" stroke="#b9c7c7" stroke-width="2"/>
+  <text class="card-title" x="185" y="158" text-anchor="middle">Client</text>
+  <text class="body" x="185" y="184" text-anchor="middle">User or workload</text>
+
+  <rect x="390" y="120" width="280" height="100" rx="10" fill="#ffffff" stroke="#145451" stroke-width="2"/>
+  <text class="card-title" x="530" y="157" text-anchor="middle">OIDC provider</text>
+  <text class="body" x="530" y="183" text-anchor="middle">Keycloak in the sample; not required</text>
+  <text class="small" x="350" y="148" text-anchor="middle">sign in</text>
+  <text class="small" x="350" y="213" text-anchor="middle">signed token</text>
+  <text class="small" x="310" y="246">authenticated request</text>
+  <text class="small" x="604" y="242">response or step-up challenge</text>
+
+  <!-- Optional brokers -->
+  <rect x="40" y="390" width="265" height="190" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="optional-title" x="60" y="423">Optional message brokers</text>
+  <rect x="60" y="445" width="100" height="58" rx="7" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="body" x="110" y="480" text-anchor="middle" font-weight="700">Kafka</text>
+  <rect x="178" y="445" width="107" height="58" rx="7" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="body" x="231" y="480" text-anchor="middle" font-weight="700">RabbitMQ</text>
+  <text class="small" x="172" y="535" text-anchor="middle">deliver records/messages to adapters</text>
+  <text class="small" x="390" y="444">message delivery</text>
+
+  <!-- Optional store choices -->
+  <rect x="40" y="640" width="265" height="260" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="optional-title" x="60" y="673">Choose store adapter(s)</text>
+  <text class="small" x="60" y="696">Alternatives; not all are connected at once</text>
+  <rect x="60" y="716" width="105" height="42" rx="6" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="small" x="112" y="742" text-anchor="middle" font-weight="700">Redis</text>
+  <rect x="178" y="716" width="107" height="42" rx="6" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="small" x="231" y="733" text-anchor="middle" font-weight="700">MySQL /</text>
+  <text class="small" x="231" y="748" text-anchor="middle" font-weight="700">PostgreSQL</text>
+  <rect x="60" y="772" width="105" height="42" rx="6" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="small" x="112" y="798" text-anchor="middle" font-weight="700">SQLite</text>
+  <rect x="178" y="772" width="107" height="42" rx="6" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="small" x="231" y="798" text-anchor="middle" font-weight="700">MongoDB</text>
+  <rect x="60" y="828" width="105" height="42" rx="6" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="small" x="112" y="844" text-anchor="middle" font-weight="700">Elasticsearch /</text>
+  <text class="small" x="112" y="859" text-anchor="middle" font-weight="700">OpenSearch</text>
+  <rect x="178" y="828" width="107" height="42" rx="6" fill="#ffffff" stroke="#cbd5d5"/>
+  <text class="small" x="231" y="844" text-anchor="middle" font-weight="700">Lucene</text>
+  <text class="small" x="231" y="859" text-anchor="middle">embedded</text>
+  <text class="small" x="315" y="753">velocity features</text>
+
+  <!-- Consuming application boundary and components -->
+  <rect x="350" y="270" width="980" height="480" rx="14" fill="#f7faf9" stroke="#145451" stroke-width="2.5"/>
+  <text class="group-title" x="380" y="305">Spring Boot consuming application</text>
+
+  <rect x="390" y="330" width="275" height="90" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="527" y="363" text-anchor="middle">Spring Security</text>
+  <text class="body" x="527" y="382" text-anchor="middle">Validate JWT with issuer keys</text>
+  <text class="body" x="527" y="402" text-anchor="middle">Map trusted identity claims</text>
+
+  <rect x="735" y="330" width="525" height="90" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="997" y="363" text-anchor="middle">SDK transport adapters</text>
+  <text class="body" x="997" y="389" text-anchor="middle">HTTP · WebFlux/WebSocket · TCP · gRPC · Kafka · RabbitMQ</text>
+  <text class="small" x="785" y="447">authenticated request / delivered message</text>
+
+  <rect x="390" y="485" width="360" height="105" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="570" y="520" text-anchor="middle">Trusted context and feature mapping</text>
+  <text class="body" x="570" y="547" text-anchor="middle">Tenant · subject · assurance · event</text>
+  <text class="small" x="570" y="568" text-anchor="middle">Application maps verified events and store data</text>
+
+  <rect x="820" y="485" width="440" height="105" rx="9" fill="#e9f3f1" stroke="#145451" stroke-width="2"/>
+  <text class="card-title" x="1040" y="520" text-anchor="middle" fill="#145451">Deterministic SDK core and policy</text>
+  <text class="body" x="1040" y="547" text-anchor="middle">Risk findings → application allow / deny / step-up</text>
+  <text class="small" x="1040" y="568" text-anchor="middle">AI output cannot override this decision</text>
+  <text class="small" x="1070" y="451">policy result / challenge</text>
+
+  <rect x="390" y="625" width="360" height="75" rx="9" fill="#fffaf0" stroke="#c3a45a" stroke-width="1.5"/>
+  <text class="gold-title" x="570" y="655" text-anchor="middle">Optional AI advisor</text>
+  <text class="small" x="570" y="679" text-anchor="middle">Minimized findings → explanation or recommendation only</text>
+
+  <rect x="820" y="625" width="440" height="75" rx="9" fill="#ffffff" stroke="#b9c7c7" stroke-width="1.5"/>
+  <text class="card-title" x="1040" y="655" text-anchor="middle">Actuator metrics endpoint</text>
+  <text class="small" x="1040" y="679" text-anchor="middle">Observability only; not part of authorization</text>
+
+  <!-- Optional AI service -->
+  <rect x="1360" y="430" width="200" height="135" rx="10" fill="#fffaf0" stroke="#c3a45a" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="gold-title" x="1460" y="466" text-anchor="middle">AI provider</text>
+  <text class="body" x="1460" y="493" text-anchor="middle">OpenAI-compatible endpoint</text>
+  <text class="small" x="1460" y="519" text-anchor="middle">Advisory text only</text>
+  <text class="small" x="1310" y="518">optional advice</text>
+  <rect x="1360" y="590" width="200" height="70" rx="9" fill="#ffffff" stroke="#c3a45a" stroke-width="1.5"/>
+  <text class="body" x="1460" y="620" text-anchor="middle" font-weight="700">Operator workflow</text>
+  <text class="small" x="1460" y="642" text-anchor="middle">review recommendations</text>
+
+  <!-- Observability services -->
+  <rect x="390" y="850" width="870" height="105" rx="10" fill="#fbfcfc" stroke="#9eaeaf" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <text class="optional-title" x="415" y="880">Observability</text>
+  <rect x="480" y="890" width="260" height="48" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
+  <text class="body" x="610" y="920" text-anchor="middle" font-weight="700">Prometheus</text>
+  <rect x="850" y="890" width="260" height="48" rx="7" fill="#ffffff" stroke="#b9c7c7"/>
+  <text class="body" x="980" y="920" text-anchor="middle" font-weight="700">Grafana dashboard</text>
+  <text class="small" x="618" y="876">metrics scrape</text>
+  <text class="small" x="795" y="949" text-anchor="middle">Grafana queries Prometheus</text>
+
+  <!-- Footer note -->
+  <text class="small" x="48" y="1000">Solid green arrows: application request and policy flow. Dashed boxes/arrows: optional integrations.</text>
+  <text class="small" x="48" y="1022">The application owns trusted event collection, feature mapping, configuration, and transport-specific handling.</text>
+</svg>
